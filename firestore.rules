@@ -1,0 +1,84 @@
+rules_version = '2';
+
+// Règles ISOLÉES du portail « Les Gardiens du Futur » : uniquement les collections préfixées gdf_.
+// À fusionner dans les règles du musée SANS toucher à ses propres collections (voir docs/INTEGRATION.md).
+// Principe : le client LIT (temps réel) ; toute ÉCRITURE passe par le serveur (Admin SDK), qui ignore ces règles.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    // Identité permanente : une session anonyme ne confère jamais de droit sur le portail.
+    function permanent() { return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    function isOwner(uid) { return permanent() && request.auth.uid == uid; }
+    function isStaff() {
+      return permanent() && exists(/databases/$(database)/documents/gdf_staff/$(request.auth.uid));
+    }
+
+    match /gdf_staff/{uid} {
+      allow get: if isOwner(uid);
+      allow list, write: if false;
+    }
+
+    match /gdf_users/{uid} {
+      allow get: if isOwner(uid);
+      allow list, write: if false;
+    }
+
+    match /gdf_requests/{requestId} {
+      allow get: if permanent() && (resource.data.applicantUid == request.auth.uid || isStaff());
+      allow list: if permanent() && (resource.data.applicantUid == request.auth.uid || isStaff());
+      allow write: if false;
+
+      match /events/{eventId} {
+        allow read: if isStaff()
+          || (permanent()
+              && resource.data.visibility == 'applicant'
+              && get(/databases/$(database)/documents/gdf_requests/$(requestId)).data.applicantUid == request.auth.uid);
+        allow write: if false;
+      }
+    }
+
+    match /gdf_memberships/{uid} {
+      allow get: if isOwner(uid) || isStaff();
+      allow list: if isStaff();
+      allow write: if false;
+    }
+
+    match /gdf_contributions/{id} {
+      allow get, list: if isStaff()
+        || (permanent() && resource.data.authorUid == request.auth.uid
+            && get(/databases/$(database)/documents/gdf_memberships/$(request.auth.uid)).data.status == 'active');
+      allow write: if false;
+    }
+
+    match /gdf_notifications/{id} {
+      allow get, list: if permanent() && resource.data.recipientUid == request.auth.uid;
+      // Le destinataire ne peut modifier QUE l'état de lecture.
+      allow update: if permanent() && resource.data.recipientUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt'])
+        && request.resource.data.read is bool;
+      allow create, delete: if false;
+    }
+
+    match /gdf_departures/{uid} {
+      allow get: if isOwner(uid) || isStaff();
+      allow list: if isStaff();
+      allow write: if false;
+    }
+
+    match /gdf_summaries/{requestId} {
+      allow get: if permanent() && (resource.data.uid == request.auth.uid || isStaff());
+      allow list: if permanent() && (resource.data.uid == request.auth.uid || isStaff());
+      allow write: if false;
+    }
+
+    match /gdf_retention_log/{id} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+
+    match /gdf_system/{doc} {
+      allow read, write: if false;
+    }
+  }
+}
