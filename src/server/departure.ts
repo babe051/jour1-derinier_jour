@@ -5,8 +5,8 @@ import { requireCurator, requirePermission } from "./auth";
 import type { Deps } from "./deps";
 import { badRequest, conflict, forbidden, notFound } from "./errors";
 import { curatorUids, notify, toCurators } from "./notify";
-import { managerDepartureScheduledCopy } from "@/domain/manager";
-import { managerUidsForRequest } from "./recipients";
+import { managerDepartureCanceledCopy, managerDepartureScheduledCopy } from "@/domain/manager";
+import { managerContextForMember, managerUidsForRequest } from "./recipients";
 import { read, tx } from "./rt";
 import type { DepartureDoc, MembershipDoc } from "./types";
 
@@ -76,9 +76,11 @@ export async function cancelDeparture(deps: Deps, p: Principal, targetUid: strin
   });
   const d = value as DepartureDoc;
   const curators = await curatorUids(deps);
+  const mgr = await managerContextForMember(deps, targetUid);
   await notify(deps, [
     { type: "departure_canceled", recipientUid: targetUid, dedupKey: `departure_canceled:${d.closureAt}`, title: "Départ annulé", body: "Votre fin de mission a été annulée : votre accréditation reste active.", link: "/espace/depart" },
     ...toCurators(curators, { type: "departure_canceled", dedupKey: `departure_canceled:${targetUid}:${d.closureAt}`, title: `Départ annulé : ${d.accreditationId}`, body: `La clôture de ${d.accreditationId} a été annulée.`, link: "/conservateur/membres" }, targetUid),
+    ...mgr.uids.map((recipientUid) => ({ ...managerDepartureCanceledCopy({ uid: targetUid, displayName: mgr.displayName, closureAt: d.closureAt }), recipientUid, subjectUid: targetUid })),
   ]);
 }
 

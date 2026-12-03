@@ -62,6 +62,7 @@ function DepartureForm({ member, busy, error, onCancel, onSubmit }: { member: Me
         const past = Number.isFinite(closureAt) && closureAt <= Date.now();
         setPastError(past);
         if (!whenError && !past && !reasonError) onSubmit({ closureAt, retention, reason: reason.trim() });
+        else e.currentTarget.querySelector<HTMLElement>(whenError || past ? "input[type=datetime-local]" : "textarea")?.focus();
       }}
     >
       <p>

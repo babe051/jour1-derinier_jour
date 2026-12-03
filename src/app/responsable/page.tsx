@@ -26,7 +26,7 @@ function PersonCard({ requestId, applicantUid }: { requestId: string; applicantU
   const dep = useLiveDoc<DepartureDoc>(active ? P.departure(applicantUid) : null);
   const r = req.data;
 
-  if (req.status === "loading") return <li className="panel muted" role="status">Chargement…</li>;
+  if (req.status === "loading") return <li className="panel muted"><span role="status">Chargement…</span></li>;
   if (!r) return <li className="panel muted">Demande indisponible (supprimée ou accès retiré).</li>;
 
   const d = dep.data;
@@ -34,7 +34,7 @@ function PersonCard({ requestId, applicantUid }: { requestId: string; applicantU
   return (
     <li className="panel stack" aria-label={r.displayName}>
       <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: "0.6rem" }}>
-        <h3 style={{ margin: 0 }}>{r.displayName}</h3>
+        <h2 style={{ margin: 0 }}>{r.displayName}</h2>
         <RequestChip status={r.status} />
       </div>
       <dl className="stack">

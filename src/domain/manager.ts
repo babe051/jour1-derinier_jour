@@ -50,6 +50,17 @@ export function managerDepartureScheduledCopy(a: { uid: string; displayName: str
   };
 }
 
+export function managerDepartureCanceledCopy(a: { uid: string; displayName: string; closureAt: number }): ManagerCopy {
+  return {
+    type: "departure_canceled",
+    dedupKey: `manager_departure_canceled:${a.uid}:${a.closureAt}`,
+    title: `Départ annulé : ${a.displayName}`,
+    body: `La fin de mission de ${a.displayName} a été annulée : son accréditation reste active et aucune clôture n'aura lieu à la date annoncée.`,
+    link: LINK,
+    important: true,
+  };
+}
+
 export function managerReminderCopy(a: { uid: string; displayName: string; key: string; when: string; closureAt: number }): ManagerCopy {
   return {
     type: "departure_reminder",

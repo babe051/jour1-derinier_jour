@@ -53,6 +53,7 @@ export async function deliverMail(deps: Deps, d: MailDraft, id: string, createdA
     const user = await deps.auth.getUser(d.recipientUid);
     if (!user.email) return null;
     const accountUid = d.subjectUid ?? d.recipientUid;
+    const managerCopy = accountUid !== d.recipientUid;
     const [m, u] = await Promise.all([
       read<MembershipDoc>(deps.db, P.membership(accountUid)),
       read<{ activeRequestId?: string; lastRequestId?: string }>(deps.db, P.user(accountUid)),
@@ -63,11 +64,13 @@ export async function deliverMail(deps: Deps, d: MailDraft, id: string, createdA
       title: d.title,
       body: d.body,
       link: d.link,
-      displayName: user.displayName || m?.displayName,
-      accreditationId: m?.accreditationId,
-      requestId: m?.requestId ?? u?.activeRequestId ?? u?.lastRequestId,
-      permissions: m?.permissions ? Object.values(m.permissions) : undefined,
-      isMember: !!m && accountUid === d.recipientUid,
+      // Courrier à un responsable au sujet d'un Gardien : aucune donnée personnalisée du Gardien (nom, droits, identifiant) dans l'en-tête.
+      displayName: managerCopy ? user.displayName || undefined : user.displayName || m?.displayName,
+      accreditationId: managerCopy ? undefined : m?.accreditationId,
+      requestId: managerCopy ? undefined : (m?.requestId ?? u?.activeRequestId ?? u?.lastRequestId),
+      permissions: !managerCopy && m?.permissions ? Object.values(m.permissions) : undefined,
+      isMember: !managerCopy && !!m,
+      isManagerCopy: managerCopy,
       baseUrl: base ? `${base}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}` : process.env.NEXT_PUBLIC_BASE_PATH,
     });
     const rec: MailRecord = { id, to: user.email, from: MAIL_FROM_DISPLAY, subject, textBody, createdAt, deliveredVia: "inbox" };

@@ -25,7 +25,7 @@ Le musée peut être immersif ; gérer son compte doit rester simple : interface
 ## Ce qui est simulé, et ce qui ne l'est pas
 
 - **Le temps est simulé en démonstration.** Un administrateur peut avancer une horloge virtuelle (décalage côté serveur, panneau « Temps de démonstration (simulé) ») pour voir les rappels, la clôture et l'effacement sans attendre des jours. L'heure du système n'est jamais modifiée ; chaque avance est consignée. Ce décalage est global : on le remet à zéro après la démonstration.
-- **L'e-mail est intégré, pas externe.** Les messages sont déposés, avec l'adresse réelle du destinataire, dans une boîte de réception intégrée au portail (`/messagerie`). Un envoi SMTP est prévu mais **n'a jamais été exercé et aucun fournisseur n'est configuré** : sans `SMTP_URL`, aucun e-mail ne quitte le portail.
+- **L'e-mail est intégré et, si configuré, externe.** Les messages sont déposés, avec l'adresse réelle du destinataire, dans une boîte de réception intégrée au portail (`/messagerie`) ; si `SMTP_URL` est défini (exercé avec Gmail), ils sont aussi envoyés par SMTP. Sans `SMTP_URL`, aucun e-mail ne quitte le portail.
 - Les durées de clôture et de conservation sont réelles ; seul le temps qui passe est simulé en démonstration. L'exécution réelle repose sur un worker planifié (Cloud Function ou appel périodique de l'API) dont le déploiement n'est pas confirmé.
 
 ## Un module indépendant et intégrable

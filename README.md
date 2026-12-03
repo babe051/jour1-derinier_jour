@@ -111,7 +111,8 @@ Les fichiers `.env`, `.env.local` et `firebase_env.txt` sont ignorés par Git. N
 
 - **Cloud Function `gardiensWorker`** (`functions/`, toutes les 5 minutes, région `europe-west1`) : code présent et empaqueté par `npm run build:functions`. **Son déploiement (`npx firebase deploy --only functions:gardiens`) n'est pas confirmé** : ne pas supposer qu'elle tourne.
 - **`POST /api/worker/tick`** avec l'en-tête `x-worker-secret` (Cloud Scheduler ou cron).
-- **`npm run worker:tick`** (script).
+- **`npm run worker:loop`** (planificateur local, un passage toutes les 5 minutes, `-- 1` pour chaque minute) : utilise le compte de service et `SMTP_URL` de la machine, rien n'est copié vers Secret Manager. À laisser tourner pendant la démonstration pour que rappels et clôtures partent à l'heure.
+- **`npm run worker:tick`** (script, un seul passage).
 - Le bouton « Lancer le worker maintenant » du panneau de temps simulé (administrateur).
 
 ## Temps simulé (démonstration)
@@ -142,6 +143,7 @@ Les notifications de cycle de vie listées dans `src/domain/mail.ts` (`MAIL_TYPE
 | `npm test` | Tests unitaires (vitest, sans Firebase). |
 | `npm run bootstrap:curator -- <email> --confirm-production` | Promeut un compte Firebase Auth existant en administrateur. |
 | `npm run worker:tick` | Un passage du worker, rapport JSON. |
+| `npm run worker:loop` | Planificateur local : un passage toutes les 5 minutes. |
 | `npm run build:functions` | Empaquette la Cloud Function (`functions/build.mjs`). |
 | `npm run emulators`, `npm run test:emulator`, `npm run test:e2e`, `npm run dev:emulated`, `npm run test:all` | Pour les tests sous émulateurs Firebase (voir « Tests »). |
 | `npm run seed [-- --with-sample]` | Données de démonstration, **émulateurs uniquement** (le script refuse de s'exécuter sans eux). |
@@ -155,7 +157,7 @@ Les notifications de cycle de vie listées dans `src/domain/mail.ts` (`MAIL_TYPE
 | Lint | `npm run lint` | **Exécuté : 0 erreur, 1 avertissement** (`react-hooks/exhaustive-deps` dans `VoiceReader.tsx`). |
 | Tests d'intégration et de règles sous émulateurs (3 fichiers dans `tests/emulator/`) | `npm run test:emulator` | **Non exécutés contre le code actuel**. À considérer comme non vérifiés. |
 | Parcours Playwright (`tests/e2e/lifecycle.spec.ts`, 3 scénarios) | `npm run test:e2e` | **Non exécuté contre le code actuel.** |
-| Accessibilité : axe, clavier scripté, Lighthouse, zoom 200 % | Réussi | axe : 0 violation (35 combinaisons page/rôle, 8 dialogues) ; Lighthouse 100 sur 6 pages publiques seulement ; détail et limites dans `docs/ACCESSIBILITY-TESTS.md` |
+| Accessibilité : axe, clavier scripté, Lighthouse, zoom 200 % | Réussi | axe : 0 violation (35 combinaisons page/rôle, 8 dialogues, plus 3 dialogues et 2 états d'erreur testés ensuite) ; Lighthouse accessibilité 100 sur 6 pages publiques et sur 10 pages connectées (demandeur, membre, responsable, conservateur) ; clavier seul sur `/demande` vérifié ; détail et limites dans `docs/ACCESSIBILITY-TESTS.md` |
 | Lecteurs d'écran réels (NVDA, VoiceOver, Orca) | Non testé | Seul l'arbre d'accessibilité Playwright a servi d'approximation |
 | SMTP | n/a | **Jamais exercé.** |
 

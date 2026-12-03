@@ -55,6 +55,8 @@ export interface MailContext {
   requestId?: string;
   permissions?: readonly string[];
   isMember?: boolean;
+  /** Message adressé à un responsable au sujet d'un de ses collaborateurs : jamais personnalisé avec les données du collaborateur. */
+  isManagerCopy?: boolean;
   /** URL publique du portail (sans slash final) ; absente = lien relatif. */
   baseUrl?: string;
 }
@@ -88,8 +90,26 @@ export function mailLink(link: string, baseUrl?: string): string {
   return `${(baseUrl ?? "").replace(/\/+$/, "")}${path}`;
 }
 
+const MANAGER_NEXT_STEP = "Consultez votre espace Responsable (lecture seule) pour le détail ; aucune décision n'est attendue de votre part.";
+
 export function buildMail(c: MailContext): { subject: string; textBody: string } {
   const subject = redactSecrets(`[Gardiens du Futur] ${c.title}`);
+  if (c.isManagerCopy) {
+    const lines = [
+      `Bonjour${c.displayName ? ` ${c.displayName}` : ""},`,
+      "",
+      c.body,
+      "",
+      "Rôle et accès : Responsable (lecture seule, sans pouvoir de décision)",
+      "",
+      `Prochaines étapes : ${MANAGER_NEXT_STEP}`,
+      `Lien : ${mailLink(c.link, c.baseUrl)}`,
+      "",
+      "— Les Gardiens du Futur",
+      "Ce message ne contient jamais de mot de passe. Ne communiquez jamais votre mot de passe, même à l'équipe du portail.",
+    ];
+    return { subject, textBody: redactSecrets(lines.join("\n")) };
+  }
   const perms = (c.permissions ?? []).map((p) => PERMISSION_LABEL[p as Permission] ?? p);
   const role = c.isMember
     ? `Gardien du Futur (contributeur)${perms.length ? ` — accès : ${perms.join(" ; ")}` : ""}`

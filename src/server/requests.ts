@@ -97,6 +97,9 @@ export async function decideRequest(deps: Deps, p: Principal, requestId: string,
   const { value: after } = await tx<RequestDoc>(deps.db, P.request(requestId), (cur) => {
     if (!cur) throw notFound("Demande introuvable.");
     before = cur;
+    // Plusieurs actions partagent la cible « under_review » : l'action doit aussi correspondre à l'état de départ.
+    if (input.action === "resume" && cur.status !== "paused") throw conflict(`Reprise impossible : la demande n'est pas en pause (${cur.status}).`);
+    if (input.action === "start_review" && cur.status === "paused") throw conflict("La demande est en pause : utilisez « Reprendre ».");
     const check = checkTransition(cur.status, to, "curator", reason);
     if (!check.ok) throw conflict(check.error);
     const next: RequestDoc = { ...cur, status: to, version: cur.version + 1, updatedAt: now };

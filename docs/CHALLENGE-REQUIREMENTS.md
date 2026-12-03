@@ -54,7 +54,7 @@ Vérifié manuellement sur le projet réel : demande du demandeur, puis côté a
 | Récapitulatif à l'activation, **sans mot de passe ni jeton** | Prouvé (récapitulatif et notifications) ; absence de secret : Fait (test unitaire « n'écrit jamais de secret ») | `/espace/activation`, `gdf/summaries`, e-mails dans `/messagerie` |
 | Récapitulatif au demandeur, à l'administrateur et au responsable | Prouvé (demandeur et responsable) | `deliveredTo`, `managerActivationCopy` |
 | Parcours d'accueil en 7 étapes, passeport de Gardien | Prouvé | `/espace/parcours`, `/espace/passeport` ; `src/domain/onboarding.ts` |
-| E-mail externe du récapitulatif | **Non fait** | Seule la boîte intégrée est alimentée ; `SMTP_URL` non configuré, chemin SMTP jamais exercé |
+| E-mail externe du récapitulatif | **Prouvé** (SMTP Gmail) | Envoi réel via `SMTP_URL` : les enregistrements de la boîte intégrée passent à `deliveredVia: smtp` (demande envoyée, examen, rejet, annulation, récapitulatif d'activation, rappels). La réception dans la boîte Gmail n'a pas été vérifiée par nous ; un e-mail est resté une fois en `inbox` (cause non analysée) |
 
 ### 4. Un départ maîtrisé (clôture planifiée, conservation, rappels, vie privée)
 
@@ -68,7 +68,7 @@ Vérifié manuellement sur le projet réel : demande du demandeur, puis côté a
 | Effacement après conservation, contributions approuvées anonymisées (« Ancien·ne Gardien·ne »), journal non identifiant | Prouvé (effacement des demandes, notifications, adhésion, contributions) ; la suppression de la boîte e-mail et des messages du responsable vient d'être ajoutée et n'a pas été rejouée en conditions réelles |
 | Export des données personnelles | Prouvé | `GET /api/me/export`, bouton « Exporter mes données » sur `/espace/depart` |
 | Rappels et avis par e-mail externe | **Non fait** | Notifications dans l'application et boîte intégrée seulement |
-| Exécution automatique à l'heure réelle (Cloud Function `gardiensWorker`) | **Partiel** : code présent, **déploiement non confirmé** | Déclencheurs manuels : panneau de temps simulé, `POST /api/worker/tick`, `npm run worker:tick` |
+| Exécution automatique à l'heure réelle | **Partiel** : la Cloud Function `gardiensWorker` existe mais n'est **pas déployée** (elle exigerait de copier `SMTP_URL` vers Secret Manager, non fait). Alternative livrée : `npm run worker:loop` (planificateur local, toutes les 5 minutes) | Déclencheurs manuels : panneau « Temps de démonstration », `POST /api/worker/tick` avec secret, `npm run worker:tick` |
 | Temps **simulé** pour la démonstration | Prouvé comme outil ; **simulation, pas du temps réel** | `POST /api/admin/time`, panneau « Temps de démonstration (simulé) » sur `/conservateur/membres`, audit `gdf/system/clockAudit` ; décalage global, le passage manuel traite tous les départs programmés |
 
 ### 5. Un parcours accessible (clavier, lecteurs d'écran, contraste, formulaires, changements de statut)
@@ -77,7 +77,7 @@ Vérifié manuellement sur le projet réel : demande du demandeur, puis côté a
 |---|---|---|
 | Lien d'évitement, focus visible, formulaires étiquetés, états écrits en toutes lettres, mouvement réduit, boîtes de dialogue | **Fait** (décisions de conception) | `src/components/ui/*`, `src/styles/*.css` ; détail dans `docs/ACCESSIBILITY.md` |
 | Changements de statut annoncés (`aria-live`) | Fait, non vérifié avec un lecteur d'écran | `Announcer.tsx` |
-| Audit automatisé axe, navigation clavier, zoom 200 %, Lighthouse, annonces de statut | **Prouvé en partie** : axe sans violation sur 35 combinaisons page/rôle et avec 8 dialogues ouverts ; clavier scripté (ordre, piège, focus visible, dialogues) ; annonces `role=alert` des changements de statut ; Lighthouse accessibilité 100 sur 6 pages publiques ; zoom 200 % sans défilement horizontal après correction. **Non fait** : NVDA, VoiceOver, vrai Orca, Lighthouse sur pages connectées, dialogues non ouverts | détail et limites dans `docs/ACCESSIBILITY-TESTS.md` |
+| Audit automatisé axe, navigation clavier, zoom 200 %, Lighthouse, annonces de statut | **Prouvé en partie** : axe sans violation sur 35 combinaisons page/rôle, avec 8 dialogues ouverts puis 3 dialogues et 2 états d'erreur supplémentaires ; clavier scripté (ordre, piège, focus visible, dialogues) ; annonces `role=alert` des changements de statut ; Lighthouse accessibilité 100 sur 6 pages publiques et sur 10 pages connectées (demandeur, membre, responsable, conservateur) ; formulaire `/demande` rempli et envoyé au clavier seul ; zoom 200 % sans défilement horizontal après correction. **Non fait** : NVDA, VoiceOver, vrai Orca, Lighthouse sur les autres pages connectées, envoi final des dialogues de clôture | détail et limites dans `docs/ACCESSIBILITY-TESTS.md` |
 | Conformité WCAG | **Non revendiquée** | |
 
 Les résultats réels de tests d'accessibilité se trouvent dans `docs/ACCESSIBILITY-TESTS.md`.
@@ -92,7 +92,7 @@ Les résultats réels de tests d'accessibilité se trouvent dans `docs/ACCESSIBI
 ## Ce qui est simulé
 
 - **Le temps** : horloge virtuelle côté serveur (décalage `gdf/system/clockOffsetMs`), pilotée par un administrateur.
-- **L'e-mail** : boîte de réception intégrée au portail (`/messagerie`), avec l'adresse réelle du destinataire. Aucun e-mail externe n'est envoyé sans `SMTP_URL`, qui n'est pas configuré ; le chemin SMTP n'a jamais été exercé.
+- **L'e-mail** : boîte de réception intégrée au portail (`/messagerie`) avec l'adresse réelle du destinataire, plus envoi SMTP réel quand `SMTP_URL` est défini (exercé avec Gmail ; sans `SMTP_URL`, aucun envoi externe).
 
 ## Compléments hors des six points du défi (extras)
 
@@ -116,3 +116,20 @@ Pages et routes API : liste tenue à jour dans `docs/ARCHITECTURE.md` (section �
 | `tests/emulator/contributions-departure.test.ts` | 10 cas : contributions, départ, rappels, clôture, effacement, propriété du compte | Non exécuté |
 | `tests/emulator/rules.test.ts` | 10 cas de règles de sécurité | Non exécuté |
 | `tests/e2e/lifecycle.spec.ts` | 3 scénarios Playwright (cycle complet en temps réel, accès visiteur refusé, pages publiques avec axe) | Non exécuté |
+
+## Vérifications en direct (3 décembre 2026) : refus, annulation, dates, accueil, effacement
+
+Exécuté dans un vrai navigateur (Chromium) contre le serveur de développement branché sur le projet réel (Realtime Database et Authentication de production, SMTP Gmail actif, `GDF_ACCOUNT_OWNERSHIP=exclusive`), avec des comptes jetables créés pour l'occasion. Le temps simulé a été avancé de 4 jours au plus à chaque essai puis remis à 0.
+
+| Élément | Statut | Constat |
+|---|---|---|
+| Refus avec motif obligatoire (interface administrateur), motif visible en direct par le demandeur, e-mail de refus | **Prouvé** | Motif vide refusé dans la boîte de dialogue (aucun appel envoyé) ; après refus, la page de suivi du demandeur passe à « Refusée » avec le motif sans rechargement ; e-mail « Demande refusée » enregistré avec `deliveredVia: smtp` |
+| Décisions sur une demande refusée | **Prouvé** | `approve`, `start_review`, `resume`, `pause`, `request_info`, `set_pending`, `reject` renvoient tous 409 ; le statut reste `rejected`, aucune adhésion créée |
+| Saut d'état depuis « Envoyée » | **Prouvé, après correction** | `approve` et `reject` refusés (409). Défaut trouvé : l'action `resume` (cible `under_review`) était acceptée sur une demande « Envoyée » et la faisait passer en examen ; corrigée dans `decideRequest` (`resume` exige l'état « En pause », `start_review` est refusé depuis « En pause ») et revérifiée en direct (409) |
+| Annulation du départ par l'interface | **Prouvé** | Programmation (+4 j, standard), clic sur « Annuler mon départ », boîte de confirmation, compte actif, historique « programmé » puis « annulé » ; courriels du Gardien et du responsable en SMTP ; après avance du temps simulé de 4 j 2 h et passage du worker : 0 clôture, adhésion active, compte Auth actif. Défaut trouvé : le responsable n'était pas prévenu de l'annulation ; ajouté (`managerDepartureCanceledCopy`) |
+| Date passée ou au-delà d'un an | **Prouvé** | Interface : message d'erreur dans le formulaire, aucune requête envoyée, aucun départ créé (hier, +1 h, +400 j) ; l'API refuse aussi (400) |
+| Parcours d'accueil | **Prouvé avec réserve** | La première connexion arrive sur le tableau de bord, avec la carte « Et maintenant ? » qui propose la prochaine étape ; **il n'y a pas d'écran d'accueil imposé ni de redirection automatique** (choix de conception : rien n'est forcé, jamais). La progression est enregistrée côté serveur : après déconnexion et reconnexion, elle reprend à la bonne étape et rien ne se relance de force. Relance : lien « Parcours d'accueil » toujours présent dans le menu, « Revoir le parcours » sur le tableau de bord et dans le bilan, qui rouvre l'étape 1 |
+| Effacement immédiat avec responsable nommé | **Prouvé** | Départ à +3 j en « Effacement immédiat », temps avancé de 4 j puis worker : adhésion et compte Auth supprimés, boîte intégrée, notifications, demande, index du responsable supprimés ; messages et notifications du responsable citant ce Gardien supprimés (ceux des autres Gardiens conservés) ; journal de conservation sans identifiant ni nom ; une recherche dans tout `gdf/` ne retrouve ni l'uid, ni le nom, ni l'adresse e-mail, ni la demande. Seule trace : la notification « Données effacées » des administrateurs, qui cite l'identifiant d'accréditation (pseudonyme) |
+| Courrier au responsable | **Corrigé** | Les e-mails destinés au responsable saluaient le Gardien par son nom et affichaient son rôle de candidat ; ils sont désormais rédigés pour le responsable (rôle lecture seule), sans donnée personnelle du Gardien dans l'en-tête (le corps cite toujours son nom, par nature de l'information) |
+
+Limites : un e-mail de test (« Votre dossier est examiné ») est resté en `deliveredVia: inbox` (envoi SMTP non abouti une fois, cause non investiguée) ; le rendu dans la boîte Gmail réelle n'a pas été ouvert ; temps simulé, pas temps réel ; les suites émulateurs et Playwright n'ont toujours pas été exécutées.

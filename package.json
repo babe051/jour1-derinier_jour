@@ -18,6 +18,7 @@
     "seed": "tsx scripts/seed-demo.ts",
     "bootstrap:curator": "tsx scripts/bootstrap-curator.ts",
     "worker:tick": "tsx scripts/worker-tick.ts",
+    "worker:loop": "tsx scripts/worker-loop.ts",
     "build:functions": "node functions/build.mjs"
   },
   "dependencies": {

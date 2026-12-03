@@ -55,7 +55,8 @@ function ReasonForm({ label, busy, onCancel, onSubmit }: { label: string; busy: 
       onSubmit={(e) => {
         e.preventDefault();
         setTouched(true);
-        if (!invalid) onSubmit(text.trim());
+        if (invalid) e.currentTarget.querySelector("textarea")?.focus();
+        else onSubmit(text.trim());
       }}
     >
       <Field label="Motif communiqué à l'auteur" hint="3 caractères minimum." error={touched && invalid ? "Saisissez au moins 3 caractères." : null}>

@@ -45,6 +45,14 @@ describe("e-mails du portail", () => {
     expect(redactSecrets("password = x")).not.toContain(" x");
   });
 
+  it("courrier au responsable : ni nom, ni droits, ni rôle du Gardien en en-tête, et jamais « Candidat »", () => {
+    const m = buildMail({ ...base, type: "departure_canceled", body: "La fin de mission de Maya a été annulée.", link: "/responsable", isManagerCopy: true });
+    expect(m.textBody).toContain("Bonjour,");
+    expect(m.textBody).toContain("Responsable (lecture seule");
+    expect(m.textBody).not.toContain("Candidat");
+    expect(m.textBody).not.toContain("Identifiant d'accréditation");
+    expect(m.textBody).toContain("espace Responsable");
+  });
   it("garde les URL longues intactes", () => {
     const m = buildMail({ ...base, type: "review_started", link: "/conservateur/demandes/-OabcdefghijklmnopQRSTuv", baseUrl: "http://localhost:3100" });
     expect(m.textBody).toContain("http://localhost:3100/conservateur/demandes/-OabcdefghijklmnopQRSTuv");

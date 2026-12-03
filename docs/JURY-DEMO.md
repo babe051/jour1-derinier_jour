@@ -59,7 +59,7 @@ Variante hors chronomètre pour montrer l'effacement : choisir « Effacement imm
 - **Multi-acteurs réel** : le demandeur ne peut pas s'approuver lui-même ; tout passe par le serveur, qui vérifie l'acteur et l'état. Le responsable est informé mais ne décide jamais.
 - **Temps réel** : le demandeur n'a jamais à recharger ni à s'inquiéter ; pause avec motif visible.
 - **Récapitulatif** : identifiant, permissions et prochaines étapes sont remis au Gardien et au responsable, **sans mot de passe** ; le Gardien est ensuite guidé (parcours en 7 étapes, passeport).
-- **E-mail** : boîte intégrée avec l'adresse réelle du destinataire ; **aucun envoi externe tant que `SMTP_URL` n'est pas configuré** (non configuré, jamais exercé).
+- **E-mail** : chaque message est déposé dans la boîte intégrée (`/messagerie`) avec l'adresse réelle du destinataire, et envoyé par SMTP si `SMTP_URL` est défini (exercé avec Gmail). Sans `SMTP_URL`, aucun e-mail ne quitte le portail.
 - **Départ et vie privée** : date de clôture, conservation immédiate, 30 ou 90 jours (**choix de produit, pas des durées légales**), rappels à 7 jours et 24 heures, annulation possible, droits réellement révoqués, export des données (« Exporter mes données » sur la page de départ), contributions approuvées anonymisées.
 - **Accessibilité** : refaire une étape au clavier seul. Ne pas affirmer de conformité : parler des décisions et renvoyer à `docs/ACCESSIBILITY.md` et `docs/ACCESSIBILITY-TESTS.md`.
 - **Extras** (hors des six points du défi, à ne montrer que s'il reste du temps) : lecteur vocal (bouton à activer, Web Speech API), contributions avec relecture, passeport temporel.
@@ -68,7 +68,7 @@ Variante hors chronomètre pour montrer l'effacement : choisir « Effacement imm
 
 Vérifié manuellement sur le projet réel : demande, prise en charge, pause, demande d'informations, reprise, approbation ; membre actif ; récapitulatif d'activation, passeport, parcours d'accueil, notifications ; contribution (création, soumission, approbation) ; programmation du départ ; rôle responsable ; boîte intégrée et export ; worker (rappels, clôture, effacement après conservation, annulation) sur comptes jetables.
 
-**Non vérifié** : envoi SMTP, NVDA, VoiceOver, suites sous émulateurs (`tests/emulator`), parcours Playwright, Lighthouse (sauf mention contraire dans `docs/ACCESSIBILITY-TESTS.md`). Le déploiement de la Cloud Function `gardiensWorker` n'est pas confirmé : pour la démonstration, le panneau de temps simulé déclenche le worker.
+**Non vérifié** : NVDA, VoiceOver, vrai Orca, suites sous émulateurs (`tests/emulator`), parcours Playwright, réception effective dans Gmail (vérifiée côté serveur seulement). La Cloud Function `gardiensWorker` n'est pas déployée : pour la démonstration, le panneau de temps simulé déclenche le worker, ou `npm run worker:loop` le lance toutes les 5 minutes.
 
 ## Dépannage
 

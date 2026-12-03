@@ -49,7 +49,7 @@ Aucune donnée n'est envoyée à un tiers par le code du portail, hormis Firebas
 - Les notifications destinées aux administrateurs mentionnent le nom affiché du candidat (par exemple « X souhaite devenir Gardien ») : elles sont visibles de tous les administrateurs, qui ont déjà accès à la demande. Elles portent un `subjectUid` permettant de les supprimer à l'effacement.
 - Le récapitulatif d'activation est livré au Gardien, à l'administrateur référent (ou à tous les administrateurs si aucun n'est référent) et au responsable ; `deliveredTo` en garde la trace.
 - **E-mail intégré** : les e-mails de cycle de vie sont déposés avec l'adresse réelle du destinataire dans `gdf/mailbox` et affichés sur `/messagerie`. Ils ne contiennent ni mot de passe ni jeton : le texte final passe par un filtre (`redactSecrets`) qui masque les motifs ressemblant à un mot de passe, à un jeton ou à une clé d'API.
-- **E-mail externe (SMTP)** : optionnel, actif seulement si `SMTP_URL` est défini ; **jamais exercé, aucun fournisseur configuré**. Sans lui, aucun message ne quitte le portail : un utilisateur qui ne se reconnecte pas ne reçoit donc pas ses rappels. Les administrateurs ne reçoivent pas d'e-mail, seulement des notifications.
+- **E-mail externe (SMTP)** : actif seulement si `SMTP_URL` est défini (jamais dans le dépôt). Exercé avec un compte Gmail et un mot de passe d'application ; le mot de passe reste dans `.env.local` sur la machine et n'est copié nulle part ailleurs. Sans `SMTP_URL`, la boîte intégrée reste la seule livraison.
 - Les liens de notification sont des chemins relatifs du portail, sans jeton ni identifiant sensible.
 
 ## Conservation
@@ -105,7 +105,7 @@ Les tests de règles (`tests/emulator/rules.test.ts`) existent mais **n'ont pas 
 
 - **Effacement des e-mails** : `cleanupExpired` supprime désormais la boîte intégrée `gdf/mailbox/{uid}` de la personne ainsi que les notifications et e-mails de son responsable qui la mentionnent (identifiant d'accréditation ou nom). Ce correctif est couvert par la compilation et les tests unitaires existants, mais il n'a pas été rejoué sur des données réelles.
 - **Limiteur de débit en mémoire, par instance** (`src/server/http.ts`) : première protection contre l'abus ; il n'est pas partagé entre instances et est réinitialisé au redémarrage. L'unicité (demande ouverte unique, adhésion unique, notifications dédupliquées) est garantie en base, pas par le limiteur.
-- **E-mail externe non exercé** : le chemin SMTP n'a jamais été testé ; aucun fournisseur n'est configuré.
+- **E-mail externe** : un envoi SMTP a échoué silencieusement une fois (copie conservée dans la boîte intégrée, cause non analysée) ; la réception effective dans une messagerie n'a pas été vérifiée par nous.
 - Pas de politique de contenu (CSP) ni de Firebase App Check configurés.
 - L'adresse e-mail du demandeur et celle du responsable ne sont pas vérifiées.
 - La conservation de 30 ou 90 jours et le délai de clôture sont des choix de produit ; l'exécution dépend du passage régulier du worker (Cloud Function `gardiensWorker`, dont le déploiement n'est pas confirmé, ou appel de `/api/worker/tick`).

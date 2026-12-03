@@ -116,7 +116,8 @@ function ActionForm({ def, busy, error, onCancel, onSubmit }: { def: ActionDef; 
       onSubmit={(e) => {
         e.preventDefault();
         setTouched(true);
-        if (!invalid) onSubmit(text.trim());
+        if (invalid) e.currentTarget.querySelector("textarea")?.focus();
+        else onSubmit(text.trim());
       }}
     >
       {def.explain ? <p>{def.explain}</p> : null}
