@@ -35,3 +35,7 @@ next-env.d.ts
 /.claude/
 /firebase_env.txt
 /prompt.md
+
+# service account (never commit)
+/gardiens-sa.json
+*-sa.json

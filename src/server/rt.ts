@@ -38,8 +38,13 @@ export interface TxResult<T> {
  */
 export async function tx<T>(db: Database, path: string, fn: (cur: T | null) => T): Promise<TxResult<T>> {
   let failure: unknown = null;
+  // Le SDK Admin appelle d'abord le callback avec `null` (cache local vide), puis le rejoue avec la valeur serveur
+  // si le hachage ne correspond pas. On lit donc le nœud avant : s'il existe, un `null` initial n'est qu'une
+  // supposition à laisser le serveur rejeter, et non une vraie absence qui justifierait un « introuvable ».
+  const existed = (await db.ref(path).get()).exists();
   const res = await db.ref(path).transaction((cur: T | null) => {
     failure = null;
+    if (cur === null && existed) return null as unknown as T; // supposition du SDK : le serveur la rejette et rejoue
     try {
       return clean(fn(cur));
     } catch (e) {
