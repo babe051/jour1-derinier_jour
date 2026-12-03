@@ -2,126 +2,191 @@
 
 Portail des contributeurs du musée « Mémoires de 2046 », réalisé pour la **Nuit de l'Info 2026**.
 
-- **Sujet national** : « Le musée des réussites de l'Humanité ». Le musée (projet principal, `defie-principal`) reste ouvert à toutes et tous, sans compte.
+- **Sujet national** : « Le musée des réussites de l'Humanité ». Le musée (projet principal, dépôt séparé) reste ouvert à toutes et tous, sans compte.
 - **Défi secondaire (FläktGroup)** : « Jour 1 → Dernier jour », catégorie Ergonomie / Accessibilité. Nous adaptons le cycle de vie complet d'un compte (arrivée en plusieurs étapes, suivi en temps réel, récapitulatif d'activation, départ maîtrisé, parcours accessible, documentation) aux **contributeurs du musée** : les « Gardiens du Futur ».
 
-Le portail est un module **indépendant et intégrable** : il fonctionne seul (démonstration autonome) et se branche ensuite sur le musée (voir `docs/INTEGRATION.md`).
+Le portail est un module **indépendant et intégrable** : il fonctionne seul et se branche ensuite sur le musée (voir `docs/INTEGRATION.md`).
 
-## Ce que fait le portail
+## Les trois rôles
 
-1. Un visiteur devient candidat : il crée ou lie un compte permanent et dépose une demande d'accréditation.
-2. Un conservateur examine la demande (en cours, en attente de décision, en pause avec demande d'informations, approuvée ou refusée avec motif).
-3. Le candidat suit sa demande en temps réel (Envoyée, En cours, En pause, Validée).
-4. À l'approbation, le serveur active l'adhésion et envoie un récapitulatif (identifiant, permissions, prochaines étapes) au Gardien et au conservateur.
-5. Le Gardien suit un parcours d'accueil de 7 étapes et propose des contributions que les conservateurs modèrent.
-6. Le Gardien programme la fin de sa mission (date de clôture, durée de conservation), reçoit des rappels, puis ses droits sont révoqués et ses données traitées selon le choix de conservation.
+| Rôle | Dans le code | Ce qu'il fait |
+|---|---|---|
+| **Demandeur** (puis Gardien) | utilisateur permanent, adhésion `gdf/memberships/{uid}` | Dépose une demande, la suit en direct, répond aux demandes d'informations, reçoit son récapitulatif, suit le parcours d'accueil, contribue, programme son départ, exporte ses données. |
+| **Administrateur / validateur** | identifiant interne `curator`, route `/conservateur`, enregistré dans `gdf/staff/{uid}` | Prend en charge, laisse en attente, met en pause (motif) ou demande des informations, reprend, approuve, refuse (motif obligatoire), modère les contributions, gère les départs, pilote le temps simulé. |
+| **Responsable** (manager) | nommé par e-mail sur chaque demande (`managerEmail`, puis `managerUid`), index serveur `gdf/managerIndex`, route `/responsable` | Lecture seule : voit la demande, l'équipe et le départ des personnes qui l'ont désigné ; reçoit le récapitulatif d'activation, l'avis de départ, les rappels à 7 jours et 24 heures et l'avis de clôture. Ne décide jamais. |
 
-Détails : `docs/CHALLENGE-REQUIREMENTS.md` (correspondance exigence par exigence), `docs/ARCHITECTURE.md`.
+## Correspondance avec les 6 exigences officielles
+
+| # | Exigence | Où c'est réalisé |
+|---|---|---|
+| 1 | Arrivée en plusieurs étapes, validée par un autre rôle (accepté, refusé, en attente, en pause) | `src/domain/accreditation.ts` (machine à états), `src/server/requests.ts`, pages `/demande`, `/demande/suivi`, `/conservateur/demandes/[id]` |
+| 2 | Suivi en temps réel (Envoyée, En cours, En pause, Validée) | Abonnements Realtime Database (`src/hooks/useLive.ts`), page `/demande/suivi`, annonces `aria-live` (`src/features/shared/Announcer.tsx`) |
+| 3 | Récapitulatif à l'activation, puis guidage | `provisionMembership` (`src/server/requests.ts`), pages `/espace/activation`, `/espace/passeport` (passeport de Gardien), `/espace/parcours` (7 étapes), e-mails dans `/messagerie` |
+| 4 | Départ maîtrisé : clôture planifiée, conservation, rappels, vie privée | `src/server/departure.ts`, `src/server/worker.ts`, `src/domain/retention.ts`, page `/espace/depart`, export `GET /api/me/export` |
+| 5 | Parcours accessible | Composants `src/components/ui/*`, `src/styles/*.css`, page `/aide` ; décisions et tests : `docs/ACCESSIBILITY.md` et `docs/ACCESSIBILITY-TESTS.md` |
+| 6 | Documentation des choix | `docs/CHOIX-CONCEPTION.md` et ce dépôt de documents |
+
+Correspondance détaillée avec le statut honnête de chaque point : `docs/CHALLENGE-REQUIREMENTS.md`.
+
+**Compléments hors des six points du défi** (extras, à ne pas confondre avec les exigences) : lecteur vocal (Web Speech API, à activer par l'utilisateur), contributions soumises à relecture par les administrateurs, passeport temporel (exploration du musée, état local au navigateur), responsable en lecture seule et boîte de réception intégrée (précisions utiles au défi, mais au-delà de sa liste officielle).
 
 ## Pile technique
 
-Next.js 16 (App Router), React 19, TypeScript, Firebase (Authentication, Firestore, Cloud Functions) côté client avec le SDK `firebase` et côté serveur avec `firebase-admin`, validation `zod`, tests `vitest` + `@firebase/rules-unit-testing`, `@playwright/test` + `@axe-core/playwright` pour les tests de bout en bout. Styles : CSS global tiré du musée (`src/styles/museum.css`) et `src/styles/portal.css`, polices Spectral et Source Sans 3 auto-hébergées.
+Next.js 16 (App Router), React 19, TypeScript. **Firebase Realtime Database comme seule base de données** (client `firebase/database`, serveur `firebase-admin/database`) et Firebase Authentication. Pas de Firestore. Validation `zod`, envoi SMTP optionnel `nodemailer`, tests `vitest`, `@firebase/rules-unit-testing`, `@playwright/test` et `@axe-core/playwright`. Polices Spectral et Source Sans 3 auto-hébergées.
+
+Principe : **le client lit, le serveur écrit.** Les règles (`database.rules.json`) n'autorisent aucune écriture depuis le navigateur, sauf l'état de lecture des notifications (`read`, `readAt`) et des e-mails intégrés (`readAt`). Détails : `docs/ARCHITECTURE.md`, `docs/SECURITY-PRIVACY.md`.
 
 ## Prérequis
 
-- Node.js 22 (version utilisée par les Cloud Functions, `functions/package.json`), npm.
-- Java (nécessaire à l'émulateur Firestore) et Firebase CLI (`npm i -g firebase-tools` ou `npx firebase`).
+- Node.js 22 et npm.
+- Firebase CLI (`npx firebase`) pour déployer les règles.
+- Un compte de service du projet Firebase (voir ci-dessous).
 
-## Installation
+## Lancer en local contre le vrai Firebase
 
-```bash
-npm install
-cp .env.example .env.local
-```
+Le portail est conçu pour tourner directement contre le projet réel `jour1-derinier-jour` : aucun émulateur n'est nécessaire pour l'utiliser.
 
-Le fichier `.env.example` est préconfiguré pour le **mode émulateurs** (valeur par défaut) : aucun secret, aucun compte Firebase requis.
+1. **Installer et configurer**
 
-## Configuration de l'environnement
+   ```bash
+   npm install
+   cp .env.example .env.local
+   ```
+
+   `.env.example` contient la configuration web publique du projet (`NEXT_PUBLIC_FIREBASE_*`) et ses valeurs par défaut sont celles du projet réel : `NEXT_PUBLIC_USE_EMULATORS=false`.
+
+2. **Console Firebase** (une seule fois) : Authentication, activer les fournisseurs **Anonyme** et **E-mail / Mot de passe** ; créer la Realtime Database.
+
+3. **Compte de service** (serveur uniquement). Créer une clé dans la console (Paramètres du projet, Comptes de service), la stocker **hors du dépôt**, puis dans `.env.local` :
+
+   ```bash
+   GOOGLE_APPLICATION_CREDENTIALS=/chemin/absolu/hors/depot/serviceAccount.json
+   # ou, à la place : FIREBASE_SERVICE_ACCOUNT_JSON='{...contenu du JSON...}' (secret d'hébergement)
+   FIREBASE_PROJECT_ID=jour1-derinier-jour
+   FIREBASE_DATABASE_URL=https://jour1-derinier-jour-default-rtdb.firebaseio.com
+   ```
+
+   Ne jamais committer ce fichier ni le préfixer par `NEXT_PUBLIC_`. Le `.gitignore` exclut `.env`, `.env.local`, `*-service-account*.json`, `serviceAccount*.json` et `gardiens-sa.json`.
+
+4. **Déployer les règles de sécurité** (le client est en lecture seule grâce à elles) :
+
+   ```bash
+   npx firebase deploy --only database --project jour1-derinier-jour
+   ```
+
+5. **Désigner le premier administrateur** : le compte doit d'abord avoir été créé (page `/connexion`, « Créer un compte »), puis :
+
+   ```bash
+   set -a; source .env.local; set +a        # les scripts tsx ne lisent pas .env.local
+   npm run bootstrap:curator -- adresse@exemple.fr --confirm-production
+   ```
+
+   Le script écrit `gdf/staff/{uid}`. Hors émulateurs, il exige `FIREBASE_PROJECT_ID`, des identifiants explicites et `--confirm-production`.
+
+6. **Démarrer** : `npm run dev` puis ouvrir `http://localhost:3100`.
+
+7. **(Facultatif) Worker planifié** : voir « Traitement planifié » ci-dessous. Pour une démonstration, le panneau « Temps de démonstration (simulé) » suffit à déclencher le worker.
+
+### Variables d'environnement
 
 | Variable | Portée | Rôle |
 |---|---|---|
-| `NEXT_PUBLIC_FIREBASE_*` | navigateur | Configuration web Firebase du projet `jour1-derinier-jour` (publique par conception, voir ci-dessous). |
-| `NEXT_PUBLIC_USE_EMULATORS` | navigateur | `true` : le client se connecte aux émulateurs Auth et Firestore. |
-| `NEXT_PUBLIC_EMULATOR_PROJECT_ID` | navigateur | Identifiant de projet des émulateurs (`demo-gardiens`). |
-| `NEXT_PUBLIC_GDF_DEMO_MODE` | navigateur | `true` : affiche les contrôles de démonstration accélérée (délai de clôture minimal d'1 minute, panneau d'horloge côté conservateur). Sans effet côté serveur hors émulateur. |
+| `NEXT_PUBLIC_FIREBASE_*` (API key, auth domain, project id, storage bucket, sender id, app id) | navigateur | Configuration web Firebase, publique par conception. |
+| `NEXT_PUBLIC_FIREBASE_DATABASE_URL` | navigateur | URL de la Realtime Database. |
 | `NEXT_PUBLIC_BASE_PATH` | build | Vide en autonome ; `/guardians` en mode intégré. |
-| `NEXT_PUBLIC_MUSEUM_HOME_URL` | navigateur | URL du musée pour le lien « Retour au musée ». |
-| `FIREBASE_PROJECT_ID` | serveur | Projet utilisé par le SDK Admin. |
-| `FIRESTORE_EMULATOR_HOST`, `FIREBASE_AUTH_EMULATOR_HOST` | serveur | Redirigent le SDK Admin vers les émulateurs. |
-| `GDF_ACCOUNT_OWNERSHIP` | serveur | `shared` (défaut) ou `exclusive` : voir `docs/SECURITY-PRIVACY.md`. |
-| `GDF_DEMO_MODE` | serveur | `true` : autorise l'horloge de démonstration, **uniquement** si l'émulateur Firestore est détecté. |
-| `WORKER_SECRET` | serveur | Secret de `POST /api/worker/tick`. Vide : l'endpoint refuse tout. Générer avec `openssl rand -hex 32`. |
-| `GOOGLE_APPLICATION_CREDENTIALS` ou `FIREBASE_SERVICE_ACCOUNT_JSON` | serveur | Compte de service (projet réel uniquement). |
+| `NEXT_PUBLIC_MUSEUM_HOME_URL` | navigateur | Cible du lien « Retour au musée ». |
+| `FIREBASE_PROJECT_ID`, `FIREBASE_DATABASE_URL` | serveur | Projet et base utilisés par le SDK Admin. |
+| `GOOGLE_APPLICATION_CREDENTIALS` ou `FIREBASE_SERVICE_ACCOUNT_JSON` | serveur, **secret** | Compte de service. Chemin hors dépôt, ou JSON fourni par l'hébergeur. |
+| `GDF_ACCOUNT_OWNERSHIP` | serveur | `shared` (défaut) ou `exclusive` : voir `docs/SECURITY-PRIVACY.md`. En `exclusive`, la clôture désactive le compte Firebase Auth et révoque ses jetons, et l'effacement le supprime. |
+| `WORKER_SECRET` | serveur, **secret** | Secret de `POST /api/worker/tick` (en-tête `x-worker-secret`). Vide : l'endpoint refuse tout. |
+| `SMTP_URL`, `MAIL_FROM`, `PORTAL_PUBLIC_URL` | serveur, **secret** pour `SMTP_URL` | E-mail externe optionnel. **Sans `SMTP_URL`, aucun e-mail externe n'est envoyé** : les e-mails restent dans la boîte intégrée `/messagerie`. |
+| `NEXT_PUBLIC_USE_EMULATORS`, `NEXT_PUBLIC_EMULATOR_PROJECT_ID`, `FIREBASE_DATABASE_EMULATOR_HOST`, `FIREBASE_AUTH_EMULATOR_HOST` | tests | Bascule vers les émulateurs Firebase (voir « Tests »). Laisser à `false` / vides pour le vrai projet. |
+| `GDF_DEMO_MODE`, `NEXT_PUBLIC_GDF_DEMO_MODE` | tests | Fenêtre de clôture ramenée à 1 minute, **uniquement avec les émulateurs**. Sans effet sur le vrai projet. Ce n'est pas l'horloge simulée (voir ci-dessous). |
 
-Ne jamais préfixer un secret par `NEXT_PUBLIC_` ni committer une valeur réelle. Les fichiers `.env`, `.env.local` et `firebase_env.txt` sont ignorés par Git.
+Les fichiers `.env`, `.env.local` et `firebase_env.txt` sont ignorés par Git. Ne jamais committer de valeur réelle de secret.
 
-## Configuration Firebase
+## Traitement planifié (worker)
 
-La configuration web (clé d'API, domaine d'authentification, identifiant d'application) du projet `jour1-derinier-jour` figure dans `.env.example`. Ces valeurs identifient l'application côté navigateur et ne donnent aucun accès : la sécurité repose sur les règles Firestore et sur le serveur.
+`runWorkerTick` (`src/server/worker.ts`) reprend les activations en échec, envoie les rappels, exécute les clôtures échues et efface les données dont la conservation est écoulée. Un seul code, plusieurs déclencheurs :
 
-**Mode émulateurs (par défaut)** : `NEXT_PUBLIC_USE_EMULATORS=true`. Le client n'utilise pas la configuration réelle (clé fictive, projet `demo-gardiens`).
+- **Cloud Function `gardiensWorker`** (`functions/`, toutes les 5 minutes, région `europe-west1`) : code présent et empaqueté par `npm run build:functions`. **Son déploiement (`npx firebase deploy --only functions:gardiens`) n'est pas confirmé** : ne pas supposer qu'elle tourne.
+- **`POST /api/worker/tick`** avec l'en-tête `x-worker-secret` (Cloud Scheduler ou cron).
+- **`npm run worker:tick`** (script).
+- Le bouton « Lancer le worker maintenant » du panneau de temps simulé (administrateur).
 
-**Projet réel** (`NEXT_PUBLIC_USE_EMULATORS=false`), à faire dans la console Firebase :
+## Temps simulé (démonstration)
 
-1. Authentication : activer le fournisseur **Anonyme** et le fournisseur **E-mail / Mot de passe**.
-2. Créer la base **Firestore** (mode production).
-3. Déployer règles, index et fonctions :
-   ```bash
-   npm run build:functions
-   npx firebase deploy --only firestore:rules,firestore:indexes,functions --project jour1-derinier-jour
-   ```
-4. Créer un **compte de service** (Paramètres du projet, Comptes de service) et le fournir au serveur uniquement : `GOOGLE_APPLICATION_CREDENTIALS` (chemin) ou `FIREBASE_SERVICE_ACCOUNT_JSON`. Ne jamais le committer.
-5. Définir `WORKER_SECRET` et planifier un appel périodique de `POST /api/worker/tick` (ou s'appuyer sur la fonction planifiée, voir `docs/ARCHITECTURE.md`).
-6. Désigner le premier conservateur : le compte doit d'abord s'être connecté une fois, puis `npm run bootstrap:curator -- adresse@exemple.fr --confirm-production` (avec `FIREBASE_PROJECT_ID` et le compte de service définis).
+L'horloge de démonstration est **simulée** : un décalage en millisecondes stocké dans `gdf/system/clockOffsetMs` est ajouté à l'heure réelle par le serveur (`getDeps().now()`). Rien ne modifie l'horloge du système.
 
-La démonstration accélérée (`/api/demo/advance`) est refusée hors émulateur, même si `GDF_DEMO_MODE=true`.
+- Réservé aux administrateurs : `POST /api/admin/time` (actions `advance`, `reset`, `tick`, `status`), rôle résolu côté serveur.
+- Interface : panneau « Temps de démonstration (simulé) » sur `/conservateur/membres` (boutons +1, +7, +30, +91 jours, « Lancer le worker maintenant », « Réinitialiser »).
+- Chaque avance ou remise à zéro est consignée dans `gdf/system/clockAudit` (identifiant de l'administrateur, date réelle, action, décalage).
+- **Limites à connaître** : le décalage est **global** à toute la base (toutes les requêtes serveur, y compris le worker planifié, l'utilisent tant qu'il n'est pas remis à zéro) ; le bouton « Lancer le worker » traite **tous** les départs programmés, pas seulement celui de la démonstration ; le formulaire de départ choisit la date de clôture avec l'heure réelle du navigateur, donc **programmer la clôture avant d'avancer le temps**. Toujours **Réinitialiser** après une démonstration.
+
+## E-mail
+
+Les notifications de cycle de vie listées dans `src/domain/mail.ts` (`MAIL_TYPES` : demande envoyée, examen, pause, informations demandées, approbation, refus, récapitulatif d'activation, départ programmé, annulé, rappel, clôture, effacement) qui s'adressent à un demandeur, un Gardien ou un responsable produisent aussi un e-mail dans la **boîte intégrée** (`gdf/mailbox/{uid}`, page `/messagerie`) avec l'adresse réelle du destinataire, sans mot de passe ni jeton. Si `SMTP_URL` est défini, l'e-mail est en plus envoyé par SMTP (`src/server/mailer.ts`) ; un échec d'envoi ne bloque jamais l'opération. **Le chemin SMTP n'a jamais été exercé en conditions réelles et aucun fournisseur n'est configuré** : sans `SMTP_URL`, aucun e-mail n'est envoyé hors du portail. Les administrateurs reçoivent leurs notifications dans l'application seulement.
+
+## Export des données
+
+`GET /api/me/export` (jeton en en-tête `Authorization`) renvoie les données de l'utilisateur authentifié (profil, demandes avec historique visible, adhésion, contributions, notifications, e-mails intégrés, départ), sans jeton ni historique interne des administrateurs. Bouton « Exporter mes données » sur `/espace/depart`.
 
 ## Commandes
 
 | Commande | Effet |
 |---|---|
-| `npm run dev` | Serveur de développement Next.js sur le port 3100. |
-| `npm run emulators` | Émulateurs Firebase Auth (9099) et Firestore (8080), projet `demo-gardiens`. |
-| `npm run dev:emulated` | `dev` avec `NEXT_PUBLIC_USE_EMULATORS=true`. |
-| `npm run seed [-- --with-sample]` | `scripts/seed-demo.ts` : crée le conservateur de démonstration `curator.demo@gardiens.test` (mot de passe aléatoire affiché une seule fois, ou `DEMO_CURATOR_PASSWORD`) ; `--with-sample` ajoute trois candidats synthétiques (demande envoyée, en examen, en pause). Refuse de s'exécuter hors émulateurs. |
-| `npm run bootstrap:curator -- <email> [--confirm-production]` | `scripts/bootstrap-curator.ts` : promeut un compte Firebase Auth existant en conservateur (document `gdf_staff`). Hors émulateurs : exige `FIREBASE_PROJECT_ID`, des identifiants explicites et `--confirm-production`. |
-| `npm run worker:tick` | `scripts/worker-tick.ts` : exécute un passage du worker et affiche le rapport JSON. |
-| `npm test` | Tests unitaires du domaine (vitest, sans Firebase). |
-| `npm run test:emulator` | Tests d'intégration sous émulateurs Auth et Firestore (cycle de vie, contributions, départ, règles). |
-| `npm run test:e2e` | Tests Playwright sous émulateurs. |
-| `npm run test:all` | `typecheck`, `lint`, tests unitaires, tests émulateurs. |
+| `npm run dev` | Serveur de développement Next.js, port 3100. |
+| `npm run build` / `npm start` | Build de production et serveur (port 3100). |
 | `npm run typecheck` | `tsc --noEmit`. |
 | `npm run lint` | ESLint. |
-| `npm run build` / `npm start` | Build de production et serveur (port 3100). |
-| `npm run build:functions` | Construit la Cloud Function (`functions/build.mjs`). |
+| `npm test` | Tests unitaires (vitest, sans Firebase). |
+| `npm run bootstrap:curator -- <email> --confirm-production` | Promeut un compte Firebase Auth existant en administrateur. |
+| `npm run worker:tick` | Un passage du worker, rapport JSON. |
+| `npm run build:functions` | Empaquette la Cloud Function (`functions/build.mjs`). |
+| `npm run emulators`, `npm run test:emulator`, `npm run test:e2e`, `npm run dev:emulated`, `npm run test:all` | Pour les tests sous émulateurs Firebase (voir « Tests »). |
+| `npm run seed [-- --with-sample]` | Données de démonstration, **émulateurs uniquement** (le script refuse de s'exécuter sans eux). |
 
-## Démonstration
+## Tests : état honnête
 
-Procédure complète : `docs/JURY-DEMO.md`. En résumé, dans trois terminaux :
+| Quoi | Commande | État |
+|---|---|---|
+| Tests unitaires (domaine, e-mails, responsable, lecteur vocal) : 4 fichiers, 37 cas | `npm test` | **Exécutés, passent** (dernière exécution à la rédaction de ce document). |
+| Typage | `npm run typecheck` | **Exécuté, sans erreur.** |
+| Lint | `npm run lint` | **Exécuté : 0 erreur, 1 avertissement** (`react-hooks/exhaustive-deps` dans `VoiceReader.tsx`). |
+| Tests d'intégration et de règles sous émulateurs (3 fichiers dans `tests/emulator/`) | `npm run test:emulator` | **Non exécutés contre le code actuel**. À considérer comme non vérifiés. |
+| Parcours Playwright (`tests/e2e/lifecycle.spec.ts`, 3 scénarios) | `npm run test:e2e` | **Non exécuté contre le code actuel.** |
+| Accessibilité : axe, clavier scripté, Lighthouse, zoom 200 % | Réussi | axe : 0 violation (35 combinaisons page/rôle, 8 dialogues) ; Lighthouse 100 sur 6 pages publiques seulement ; détail et limites dans `docs/ACCESSIBILITY-TESTS.md` |
+| Lecteurs d'écran réels (NVDA, VoiceOver, Orca) | Non testé | Seul l'arbre d'accessibilité Playwright a servi d'approximation |
+| SMTP | n/a | **Jamais exercé.** |
 
-```bash
-npm run emulators
-npm run seed
-npm run dev:emulated
-```
+**Vérifié manuellement sur le projet réel** (Realtime Database et Authentication de production) :
 
-Les scripts `tsx` (`seed`, `bootstrap:curator`, `worker:tick`) ne lisent pas `.env.local` : exporter d'abord les variables serveur, par exemple `set -a; source .env.local; set +a`. Les émulateurs démarrent sans persistance : relancer `seed` après chaque redémarrage.
+- demandeur : demande, puis côté administrateur prise en charge, pause, demande d'informations, reprise, approbation ; membre actif ; récapitulatif d'activation, passeport, parcours d'accueil, notifications ; contribution (création, soumission, approbation) ; programmation du départ ;
+- rôle responsable : parcours complet ;
+- boîte de réception `/messagerie` et export des données ;
+- worker sur comptes jetables : rappels, clôture, effacement après conservation, annulation du départ.
 
-Puis ouvrir deux sessions de navigateur indépendantes (deux profils ou une fenêtre privée) : session A (candidat) et session B (conservateur). Aucun identifiant privilégié permanent n'est publié : le compte conservateur de démonstration est créé localement par le script de seed ou par `bootstrap:curator`, uniquement dans les émulateurs.
+## Comptes de test (les trois rôles)
+
+Aucun identifiant n'est publié dans ce dépôt. Pour tester :
+
+1. **Demandeur** : créer un compte via `/connexion` (« Créer un compte ») ou `/devenir-gardien`, puis déposer une demande sur `/demande`. Le formulaire exige l'adresse e-mail du responsable.
+2. **Administrateur** : créer un compte, puis le promouvoir avec `npm run bootstrap:curator` (voir plus haut), puis se connecter ; l'entrée « Administrateur » apparaît dans l'en-tête.
+3. **Responsable** : créer un compte avec **la même adresse e-mail** que celle indiquée dans le champ « responsable » de la demande (avant ou après le dépôt : le serveur retrouve le compte à l'activation, à la programmation du départ et dans le worker). L'entrée « Mon équipe » (`/responsable`) apparaît ; il ne peut pas être son propre responsable.
+
+Utiliser trois sessions de navigateur indépendantes (profils distincts ou fenêtres privées). La démonstration chronométrée est décrite dans `docs/JURY-DEMO.md`.
 
 ## Déploiement
 
-- **Autonome** : héberger l'application Next.js (Node.js) avec les variables serveur ci-dessus, déployer règles, index et fonctions Firebase, planifier le worker.
-- **Intégré au musée** : deux options (déploiement indépendant derrière un rewrite `/guardians`, ou montage dans l'application du musée), avec recommandation, dans `docs/INTEGRATION.md`.
-
-L'application utilise des routes API serveur (`firebase-admin`) : elle ne peut pas être exportée comme site statique.
+- **Autonome** : héberger l'application Next.js (Node.js, routes API avec `firebase-admin` : pas d'export statique), fournir les variables serveur, déployer les règles (`firebase deploy --only database`), planifier le worker.
+- **Intégré au musée** : déploiement indépendant derrière une réécriture `/guardians` (recommandé), ou montage dans l'application du musée. Voir `docs/INTEGRATION.md`.
 
 ## Documentation
 
-- `docs/CHALLENGE-REQUIREMENTS.md` : exigences officielles, fonctionnalités, tests.
-- `docs/ARCHITECTURE.md` : architecture, données, machine à états, traitement planifié, notifications.
+- `docs/CHALLENGE-REQUIREMENTS.md` : les six exigences, point par point, avec statut.
+- `docs/CHOIX-CONCEPTION.md` : note courte des choix de conception (exigence 6).
+- `docs/ARCHITECTURE.md` : architecture, données, machine à états, traitement planifié, temps simulé, e-mail.
 - `docs/INTEGRATION.md` : intégration dans le musée.
-- `docs/ACCESSIBILITY.md` : décisions et résultats de tests d'accessibilité.
-- `docs/SECURITY-PRIVACY.md` : autorisation, données personnelles, conservation, limites connues.
-- `docs/JURY-DEMO.md` : procédure de démonstration.
-- `docs/CHOIX-CONCEPTION.md` : explication courte des choix de conception.
+- `docs/SECURITY-PRIVACY.md` : autorisation, règles, données personnelles, conservation, limites.
+- `docs/ACCESSIBILITY.md` : décisions d'accessibilité ; `docs/ACCESSIBILITY-TESTS.md` : résultats de tests d'accessibilité.
+- `docs/JURY-DEMO.md` : démonstration de moins de 3 minutes.

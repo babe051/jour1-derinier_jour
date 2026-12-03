@@ -14,21 +14,26 @@ export const P = {
   request: (id: string) => `gdf/requests/${id}`,
   /** Historique visible du candidat. */
   requestEvents: (id: string) => `gdf/requestEvents/${id}`,
-  /** Historique interne (conservateurs uniquement). */
+  /** Historique interne (administrateurs uniquement). */
   requestStaffEvents: (id: string) => `gdf/requestStaffEvents/${id}`,
+  /** Index tenu par le serveur : gdf/managerIndex/{managerUid}/{requestId} = { applicantUid, at }. Sert aux règles du responsable. */
+  managerIndexOf: (managerUid: string) => `gdf/managerIndex/${managerUid}`,
+  managerIndexEntry: (managerUid: string, requestId: string) => `gdf/managerIndex/${managerUid}/${requestId}`,
   membershipsAll: "gdf/memberships",
   membership: (uid: string) => `gdf/memberships/${uid}`,
   /** Propositions rangées par auteur : gdf/contributions/{authorUid}/{id}. */
   contributionsAll: "gdf/contributions",
   contributionsOf: (uid: string) => `gdf/contributions/${uid}`,
   contribution: (uid: string, id: string) => `gdf/contributions/${uid}/${id}`,
-  /** id → authorUid (serveur et conservateurs). */
+  /** id → authorUid (serveur et administrateurs). */
   contributionIndex: (id: string) => `gdf/contributionIndex/${id}`,
   /** Copie sans donnée personnelle des propositions approuvées (contrat d'export vers le musée). */
   approvedAll: "gdf/approved",
   approved: (id: string) => `gdf/approved/${id}`,
   notificationsOf: (uid: string) => `gdf/notifications/${uid}`,
   notification: (uid: string, id: string) => `gdf/notifications/${uid}/${id}`,
+  mailbox: (uid: string) => `gdf/mailbox/${uid}`,
+  mailMessage: (uid: string, id: string) => `gdf/mailbox/${uid}/${id}`,
   departuresAll: "gdf/departures",
   departure: (uid: string) => `gdf/departures/${uid}`,
   summariesAll: "gdf/summaries",

@@ -65,7 +65,7 @@ export interface ApprovedContributionsExport {
   items: ApprovedContribution[];
 }
 
-/** Récupération des contributions approuvées (réservée aux conservateurs côté serveur). */
+/** Récupération des contributions approuvées (réservée aux administrateurs côté serveur). */
 export interface ContributionAdapter {
   exportApproved(): Promise<ApprovedContributionsExport>;
 }

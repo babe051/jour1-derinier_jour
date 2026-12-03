@@ -1,108 +1,87 @@
-# Démonstration pour le jury
+# Démonstration pour le jury (moins de 3 minutes)
 
-Durée visée : 10 à 12 minutes. Deux sessions de navigateur **indépendantes** : **Session A** (candidat puis Gardien) et **Session B** (conservateur). Tout se passe sous émulateurs Firebase : aucun compte réel, aucun secret.
+Scénario court, pensé pour se dérouler **au clavier** (Tab, Maj+Tab, Entrée, Espace, Échap ; le lien d'évitement « Aller au contenu » est le premier arrêt de Tab) avec **trois sessions de navigateur indépendantes**, une par rôle :
 
-## Préparation
+- **A, demandeur** (puis Gardien),
+- **B, administrateur / validateur** (route `/conservateur`),
+- **C, responsable** (route `/responsable`, lecture seule).
 
-Prérequis : Node.js 22, Java (émulateur Firestore), Firebase CLI, `npm install`.
+Le scénario suit le plan de test du jury : le demandeur demande, l'administrateur met en pause avec un motif, le demandeur voit la pause en direct, l'administrateur reprend et approuve, les récapitulatifs arrivent et le parcours d'accueil s'affiche, la fermeture est programmée avec conservation prolongée, le temps est avancé (rappel), la date passe (compte clôturé).
 
-```bash
-cp .env.example .env.local        # mode émulateurs par défaut
-set -a; source .env.local; set +a # les scripts tsx ne lisent pas .env.local
+Le chronométrage de moins de 3 minutes est un **objectif** : il n'a pas été mesuré en conditions de jury. Le déroulé fonctionnel a été vérifié sur le projet réel (voir « Ce qui est vérifié »).
 
-# Terminal 1 : émulateurs Auth (9099) et Firestore (8080)
-npm run emulators
+## Préparation (avant de passer devant le jury)
 
-# Terminal 2 : conservateur de démonstration (+ 3 dossiers synthétiques facultatifs)
-npm run seed -- --with-sample
-# Notez le mot de passe affiché UNE fois (ou imposez-le : DEMO_CURATOR_PASSWORD=... npm run seed)
+Aucun identifiant n'est publié dans ce dépôt. Préparer **à l'avance** :
 
-# Terminal 3 : application sur http://localhost:3100
-npm run dev:emulated
-```
+1. Le portail lancé contre le projet réel (`npm run dev`, voir `README.md`) ou son URL publique, règles RTDB déployées (`npx firebase deploy --only database`), compte de service configuré côté serveur.
+2. Trois comptes de test créés via `/connexion` (« Créer un compte ») : un demandeur, un administrateur (promu avec `npm run bootstrap:curator -- <email> --confirm-production`), un responsable. L'adresse e-mail du responsable sera saisie dans le formulaire de demande : elle doit être celle du compte C.
+3. Pour que « le compte clôturé ne peut plus se connecter » soit visible, lancer le serveur avec `GDF_ACCOUNT_OWNERSHIP=exclusive` (la clôture désactive alors le compte Firebase Auth). Avec `shared` (défaut), le compte Firebase reste utilisable pour le musée mais n'a plus aucun droit de Gardien : l'espace Gardien est refusé.
+4. Le demandeur ne doit **pas** déjà avoir de demande ni d'adhésion (utiliser un compte neuf à chaque passage). Dans B, ouvrir `/conservateur/membres`, vérifier que l'heure virtuelle indique « heure réelle, aucun décalage » (sinon « Réinitialiser »).
+5. Trois fenêtres côte à côte (profils distincts ou fenêtres privées). A : `/demande`. B : `/conservateur`. C : `/responsable`.
 
-Conservateur de démonstration : `curator.demo@gardiens.test`, mot de passe affiché par `seed`. Il n'existe que dans les émulateurs ; aucun identifiant privilégié permanent n'est publié. Les émulateurs ne conservent pas les données au redémarrage : relancer `seed`.
+## Ouverture (20 secondes)
 
-Pour que le panneau de démonstration accélérée apparaisse et fonctionne, `.env.local` doit contenir `NEXT_PUBLIC_GDF_DEMO_MODE=true` (interface) et `GDF_DEMO_MODE=true` (serveur), ce qui est le cas de `.env.example`. Le serveur exige en plus `FIRESTORE_EMULATOR_HOST`.
+« Le musée est ouvert à tout le monde, sans compte. Enrichir ses collections engage la qualité du contenu : il faut des contributeurs accrédités. Nous avons adapté le cycle de vie d'un compte, de l'arrivée au départ, à ces contributeurs. Trois rôles : demandeur, administrateur, responsable. Le temps que vous allez voir avancer est **simulé**, et les e-mails arrivent dans une **boîte intégrée**, pas dans une vraie messagerie. »
 
-Fenêtres : ouvrir deux profils de navigateur (ou une fenêtre normale et une fenêtre privée) et les placer côte à côte.
-- **Session A** : `http://localhost:3100`
-- **Session B** : `http://localhost:3100/connexion`, connexion avec le compte conservateur.
+## Déroulé
 
-Les identifiants des adresses de la Session A sont libres (tout e-mail fonctionne dans l'émulateur).
-
-## Ce qu'il faut dire en ouverture (30 secondes)
-
-« Le musée est ouvert à tout le monde, sans compte. Mais enrichir ses collections engage la qualité du contenu : il faut donc des contributeurs accrédités. Nous avons adapté le cycle de vie complet d'un compte, de l'arrivée au départ, à ces contributeurs : demande validée par un autre rôle, suivi en temps réel, récapitulatif à l'activation, départ maîtrisé, le tout accessible. »
-
-## Déroulé (les 24 étapes du scénario)
-
-| # | Session | Action | Ce que le jury doit voir |
+| Temps | Session | Action (clavier) | Ce que le jury voit |
 |---|---|---|---|
-| 1 | A | Ouvrir l'accueil du portail, puis « Devenir Gardien » | Le musée reste public ; seul le rôle de contributeur demande une accréditation |
-| 2 | A | « Créer un compte et déposer ma demande » : e-mail, mot de passe, nom affiché | La session visiteur anonyme est liée à une identité permanente (même `uid`) |
-| 3 | A | Remplir le formulaire de demande (collection, domaine, motivation de 30 caractères minimum), « Envoyer ma demande » | Redirection vers le suivi ; statut **Envoyée** |
-| 4 | B | Tableau de bord conservateur : la nouvelle demande apparaît, puis l'ouvrir | La demande et la notification arrivent chez le conservateur sans rechargement |
-| 5 | B | « Commencer l'examen » | |
-| 6 | A | Observer le suivi (sans recharger) | Le statut passe à **En cours** en direct ; la région vivante annonce le changement aux lecteurs d'écran |
-| 7 | B | « Demander des informations » avec une question | La demande passe **En pause** |
-| 8 | A | Lire le motif sur la page de suivi | Statut **En pause**, question visible, responsable actuel et prochaine action expliqués |
-| 9 | A | Répondre via « Envoyer ma réponse » | Le conservateur est notifié ; la demande reste en pause jusqu'à sa reprise |
-| 10 | B | « Reprendre » | A voit **En cours** |
-| 11 | B | « Approuver » | A voit **Validée** |
-| 12 | A | Observer l'activation | Adhésion créée par le serveur ; identifiant `GDF-2046-XXXXXX` |
-| 13 | A et B | Ouvrir « Récapitulatif d'activation » (A) et la notification « Activation » (B) | Identifiant, permissions, prochaines étapes ; le récapitulatif est aussi livré au conservateur |
-| 14 | A | « Mon passeport » | Passeport d'accréditation imprimable, sans secret |
-| 15 | A | Parcours d'accueil en 7 étapes | Guidage ; la dernière étape se valide en créant un premier brouillon |
-| 16 | A | Créer et soumettre une proposition (« Proposer une réussite »), en distinguant histoire documentée et scénario imaginé | Un fait documenté exige une source ; un futur imaginé est présenté comme tel |
-| 17 | B | « Contributions » : examiner puis approuver la proposition | A reçoit la décision ; l'export vers le musée ne contient aucune donnée personnelle |
-| 18 | A | « Terminer ma mission » : choisir une date de clôture (voir ci-dessous) | Départ programmé, notification, annulation possible |
-| 19 | A | Choisir la conservation : immédiate, 30 jours ou 90 jours (le texte explique chaque option) | Résumé de confirmation avant envoi (« Vérifier et programmer ») |
-| 20 | B | « Membres et départs », panneau « Rappels et traitements planifiés » : avancer l'horloge | A et B reçoivent le rappel (7 jours, puis 24 heures) |
-| 21 | B | Avancer l'horloge jusqu'à la date de clôture | L'adhésion passe à clôturée |
-| 22 | A | Tenter d'ouvrir « Mon espace » ou de créer une proposition | Permissions réellement révoquées ; message de mission terminée |
-| 23 | B | Avancer l'horloge de 31 jours (ou 91 selon l'option) | Effacement des données personnelles ; contribution approuvée anonymisée ; entrée non identifiante dans le journal de conservation |
-| 24 | A | « Retourner au musée public » | Le musée reste accessible à toutes et tous |
+| 0:20 | A | Remplir `/demande` (nom, collection, domaine, motivation, adresse e-mail du responsable), Entrée sur « Envoyer ma demande » | Redirection vers le suivi : statut **Envoyée** |
+| 0:35 | B | Ouvrir la demande, « Commencer l'examen » puis « Mettre en pause » avec un motif (« Il manque une source ») | |
+| 0:50 | A | Ne rien toucher | Le suivi passe **En cours** puis **En pause** en direct, **sans recharger**, avec le motif et la prochaine action ; le changement est annoncé aux lecteurs d'écran |
+| 1:05 | B | « Reprendre », puis « Approuver » (« Approuver et activer ») | |
+| 1:15 | A | Ouvrir « Récapitulatif d'activation » (`/espace/activation`), puis `/messagerie` | **Validée** ; identifiant `GDF-2046-XXXXXX`, rôle, permissions, prochaines étapes ; **aucun mot de passe** ; l'e-mail correspondant est dans la boîte intégrée |
+| 1:30 | C | `/responsable` puis `/messagerie` | Le responsable voit la personne en lecture seule (aucun bouton de décision) et a reçu l'e-mail d'activation |
+| 1:40 | A | `/espace/parcours` (7 étapes), puis « Terminer ma mission » (`/espace/depart`) | Parcours d'accueil guidé ; page de départ : données gardées, durée et raison |
+| 1:55 | A | Garder la date de clôture proposée, choisir « Prolongée : 90 jours », « Vérifier et programmer », puis « Programmer ma fin de mission » | Départ programmé, notification, possibilité d'annuler ; C reçoit l'avis de départ |
+| 2:10 | B | `/conservateur/membres`, panneau « Temps de démonstration (simulé) » : « +1 jour », puis « Lancer le worker maintenant » | Rapport du worker : un rappel envoyé ; A et C reçoivent le rappel de clôture (centre de notifications et `/messagerie`) |
+| 2:30 | B | « +7 jours », puis « Lancer le worker maintenant » | Rapport : clôture exécutée ; A ne peut plus agir en Gardien (en `exclusive`, ne peut même plus se connecter) ; C reçoit l'avis de clôture |
+| 2:45 | B | « Réinitialiser » | Heure virtuelle de retour à l'heure réelle |
 
-### Utiliser l'horloge de démonstration (étapes 18 à 23)
+Variante hors chronomètre pour montrer l'effacement : choisir « Effacement immédiat » au départ, ou avancer ensuite de +91 jours et relancer le worker (effacement des données personnelles, contributions approuvées anonymisées, entrée non identifiante dans le journal).
 
-Le panneau « Rappels et traitements planifiés » de la page conservateur « Membres et départs » (visible uniquement avec `NEXT_PUBLIC_GDF_DEMO_MODE=true`) propose : **Avancer l'horloge de +1 jour, +8 jours, +31 jours, +91 jours**, et **Réinitialiser**. Chaque clic décale l'horloge **de l'application** puis exécute le **vrai** worker (reprise d'activations, rappels, clôtures, effacements) et affiche son rapport (clôtures, rappels, effacements, activations).
+### Pourquoi cet ordre pour le temps simulé
 
-Scénario conseillé :
+- Le formulaire de départ choisit la date avec l'heure **réelle** du navigateur et le serveur la valide avec l'heure virtuelle : **toujours programmer la clôture avant d'avancer le temps**. La date proposée par défaut est dans 7 jours ; la clôture doit être à au moins 1 jour et au plus 1 an.
+- Avec la date par défaut (clôture à 7 jours), le rappel « 7 jours » est déjà exigible dès la programmation ; « +1 jour » suivi du worker l'envoie, puis « +7 jours » dépasse la clôture. Un rappel n'est envoyé qu'avant la clôture : après la clôture, plus aucun rappel. Pour montrer **aussi** le rappel « 24 heures », programmer la clôture à environ 9 jours, puis faire +7, worker, +1, worker, +1, worker. Un seul rappel (le plus proche) est envoyé par passage du worker.
+- Les boutons d'avance ne font qu'avancer l'horloge : c'est « Lancer le worker maintenant » qui exécute les rappels, la clôture et l'effacement.
 
-1. Session A : programmer la clôture à environ **10 jours** (en mode démonstration, le délai minimal est d'**1 minute** ; sinon 1 jour), conservation **30 jours**.
-2. Session B : **+8 jours** : rappel « dans 7 jours » envoyé (rapport : rappels envoyés non nuls).
-3. Session B : **+1 jour** : rappel « moins de 24 heures ».
-4. Session B : **+1 jour** : la clôture est exécutée (rapport : clôtures = 1). Session A voit sa mission terminée.
-5. Session B : **+31 jours** : effacement (rapport : effacements = 1).
+### Précautions sur le temps simulé
 
-Variante rapide : programmer la clôture à 2 minutes (valeur par défaut en démonstration), cliquer sur **+1 jour** : le rappel d'urgence part (un seul rappel, le plus proche, par passage) puis, au clic suivant, la clôture. Pour l'effacement immédiat, choisir « Effacement immédiat » : les données sont supprimées au passage suivant la clôture.
-
-Précautions : l'horloge décalée est globale à l'instance d'émulateur ; utiliser **Réinitialiser** après la démonstration. Elle est refusée hors émulateur.
+- Le décalage est **global** : il touche toute l'application, y compris le worker planifié et `/api/worker/tick`, tant qu'il n'est pas remis à zéro. **Toujours « Réinitialiser » après la démonstration.**
+- « Lancer le worker maintenant » traite **tous** les départs programmés de la base, pas seulement celui de la démonstration : ne pas faire la démonstration sur une base qui contient des départs réels programmés.
+- Chaque avance et chaque remise à zéro sont consignées (`gdf/system/clockAudit`).
 
 ## Ce qu'il faut dire à chaque temps fort
 
-- **Pourquoi des comptes** : le musée est ouvert ; la contribution engage sa fiabilité.
-- **Multi-acteurs réel** : le candidat ne peut pas s'approuver lui-même ; tout passe par le serveur, qui vérifie l'acteur et l'état.
-- **Temps réel** : le candidat n'a jamais à recharger ni à s'inquiéter ; pause avec motif, question, réponse.
-- **Récapitulatif** : identifiant, permissions et prochaines étapes sont remis au Gardien et au conservateur ; le Gardien est ensuite guidé.
-- **Départ et vie privée** : l'utilisateur choisit une date et une durée de conservation (30 et 90 jours sont des choix de produit), est averti avant, peut annuler, et peut demander l'effacement immédiat ; les contributions approuvées sont anonymisées.
-- **Accessibilité** : refaire une étape au clavier seul (lien d'évitement, focus visible, annonces vocales). Ne pas affirmer de conformité : parler des décisions et renvoyer à `docs/ACCESSIBILITY.md`.
-- **Complément du sujet national** : le portail est un module indépendant, intégrable au musée (`docs/INTEGRATION.md`).
+- **Multi-acteurs réel** : le demandeur ne peut pas s'approuver lui-même ; tout passe par le serveur, qui vérifie l'acteur et l'état. Le responsable est informé mais ne décide jamais.
+- **Temps réel** : le demandeur n'a jamais à recharger ni à s'inquiéter ; pause avec motif visible.
+- **Récapitulatif** : identifiant, permissions et prochaines étapes sont remis au Gardien et au responsable, **sans mot de passe** ; le Gardien est ensuite guidé (parcours en 7 étapes, passeport).
+- **E-mail** : boîte intégrée avec l'adresse réelle du destinataire ; **aucun envoi externe tant que `SMTP_URL` n'est pas configuré** (non configuré, jamais exercé).
+- **Départ et vie privée** : date de clôture, conservation immédiate, 30 ou 90 jours (**choix de produit, pas des durées légales**), rappels à 7 jours et 24 heures, annulation possible, droits réellement révoqués, export des données (« Exporter mes données » sur la page de départ), contributions approuvées anonymisées.
+- **Accessibilité** : refaire une étape au clavier seul. Ne pas affirmer de conformité : parler des décisions et renvoyer à `docs/ACCESSIBILITY.md` et `docs/ACCESSIBILITY-TESTS.md`.
+- **Extras** (hors des six points du défi, à ne montrer que s'il reste du temps) : lecteur vocal (bouton à activer, Web Speech API), contributions avec relecture, passeport temporel.
+
+## Ce qui est vérifié, et ce qui ne l'est pas
+
+Vérifié manuellement sur le projet réel : demande, prise en charge, pause, demande d'informations, reprise, approbation ; membre actif ; récapitulatif d'activation, passeport, parcours d'accueil, notifications ; contribution (création, soumission, approbation) ; programmation du départ ; rôle responsable ; boîte intégrée et export ; worker (rappels, clôture, effacement après conservation, annulation) sur comptes jetables.
+
+**Non vérifié** : envoi SMTP, NVDA, VoiceOver, suites sous émulateurs (`tests/emulator`), parcours Playwright, Lighthouse (sauf mention contraire dans `docs/ACCESSIBILITY-TESTS.md`). Le déploiement de la Cloud Function `gardiensWorker` n'est pas confirmé : pour la démonstration, le panneau de temps simulé déclenche le worker.
 
 ## Dépannage
 
 | Symptôme | Cause probable | Remède |
 |---|---|---|
-| `seed` : « réservé aux ÉMULATEURS » | Variables serveur absentes du shell | `set -a; source .env.local; set +a`, ou lancer `npm run seed` via `firebase emulators:exec` |
-| Connexion du conservateur impossible | Émulateurs relancés (données perdues) ou mauvais mot de passe | Relancer `npm run seed` ; noter le nouveau mot de passe |
-| « Accès réservé » ou redirection côté conservateur | Le compte n'a pas de document `gdf_staff` | Relancer `seed` ; en réel, `bootstrap:curator` |
-| Pas de panneau de démonstration | `NEXT_PUBLIC_GDF_DEMO_MODE` non défini au démarrage de Next | Vérifier `.env.local` et redémarrer `npm run dev:emulated` |
-| Le panneau répond « Démo accélérée indisponible » | `GDF_DEMO_MODE` ou `FIRESTORE_EMULATOR_HOST` absent côté serveur | Compléter `.env.local`, redémarrer le serveur |
+| Redirection depuis `/conservateur` ou « Accès réservé » | Le compte n'est pas dans `gdf/staff` | `npm run bootstrap:curator -- <email> --confirm-production` (le compte doit exister), recharger |
+| `/responsable` vide | Le compte C n'a pas la même adresse e-mail que celle saisie dans la demande, ou n'existait pas encore au moment de l'activation | Créer le compte avec cette adresse ; le lien se refait à l'activation, à la programmation du départ et au passage du worker |
+| Erreur « Un compte permanent est requis » | Session anonyme non liée à un e-mail | Se connecter ou créer un compte via `/connexion` |
+| « Vous avez déjà une demande en cours » | Compte déjà utilisé pour une demande | Utiliser un compte neuf |
+| Le panneau de temps refuse l'action | Compte non administrateur | Se connecter avec le compte B |
 | « Un traitement était déjà en cours » | Bail du worker encore détenu (60 s) | Réessayer dans un instant |
-| Le suivi ne se met pas à jour | Émulateurs arrêtés ou `NEXT_PUBLIC_USE_EMULATORS` à `false` | Vérifier les terminaux ; badge « Suivi en direct interrompu » |
-| Une activation reste « Activation à relancer » | Incident d'activation (cas prévu) | Le worker la relance : cliquer sur l'une des avances d'horloge ou lancer `npm run worker:tick` |
-| `adresse déjà utilisée` à l'inscription | Compte existant dans l'émulateur | Se connecter avec ce compte, ou redémarrer les émulateurs |
-| Le premier rappel n'apparaît pas | Fenêtre de rappel pas encore atteinte | Voir le scénario conseillé ; un rappel n'est envoyé qu'une fois |
-
-Après la démonstration : `Ctrl+C` dans les terminaux ; les données d'émulateur disparaissent.
+| La clôture proposée est refusée après une avance de temps | La date a été choisie avec l'heure réelle alors que l'heure virtuelle est en avance | Réinitialiser le temps, puis reprogrammer |
+| Aucun rappel visible | Date de clôture déjà dépassée par l'avance, ou rappel déjà envoyé (un seul envoi par échéance) | Voir « Pourquoi cet ordre pour le temps simulé » |
+| Le suivi ne se met pas à jour | Connexion à la Realtime Database coupée (badge « Suivi en direct interrompu ») ou règles non déployées | Vérifier le réseau et `npx firebase deploy --only database` |
+| Aucun e-mail dans un vrai webmail | Comportement attendu : pas de `SMTP_URL` configuré | Consulter `/messagerie` |
+| Une activation reste « Activation à relancer » | Incident d'activation (cas prévu) | Le worker la relance : « Lancer le worker maintenant » ou `npm run worker:tick` |

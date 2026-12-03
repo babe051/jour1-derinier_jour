@@ -17,7 +17,7 @@
         ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('gdf/staff').child(auth.uid).exists()",
         ".indexOn": ["createdAt", "status", "applicantUid"],
         "$id": {
-          ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (data.child('applicantUid').val() === auth.uid || root.child('gdf/staff').child(auth.uid).exists())"
+          ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (data.child('applicantUid').val() === auth.uid || root.child('gdf/staff').child(auth.uid).exists() || root.child('gdf/managerIndex').child(auth.uid).child($id).exists())"
         }
       },
       "requestEvents": {
@@ -35,7 +35,7 @@
       "memberships": {
         ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('gdf/staff').child(auth.uid).exists()",
         "$uid": {
-          ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.uid === $uid"
+          ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.uid === $uid || root.child('gdf/managerIndex').child(auth.uid).child(data.child('requestId').val()).exists())"
         }
       },
       "contributions": {
@@ -50,6 +50,11 @@
       },
       "approved": {
         ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('gdf/staff').child(auth.uid).exists()"
+      },
+      "managerIndex": {
+        "$mid": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.uid === $mid"
+        }
       },
       "notifications": {
         "$uid": {
@@ -67,11 +72,23 @@
           }
         }
       },
+      "mailbox": {
+        "$uid": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.uid === $uid",
+          ".indexOn": ["createdAt"],
+          "$mid": {
+            "readAt": {
+              ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.uid === $uid && root.child('gdf/mailbox').child($uid).child($mid).exists()",
+              ".validate": "!newData.exists() || newData.isNumber()"
+            }
+          }
+        }
+      },
       "departures": {
         ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('gdf/staff').child(auth.uid).exists()",
         ".indexOn": ["status"],
         "$uid": {
-          ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.uid === $uid"
+          ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.uid === $uid || root.child('gdf/managerIndex').child(auth.uid).child(root.child('gdf/memberships').child($uid).child('requestId').val()).exists())"
         }
       },
       "summaries": {
@@ -79,6 +96,10 @@
         "$id": {
           ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && data.child('uid').val() === auth.uid"
         }
+      },
+      "system": {
+        ".read": false,
+        ".write": false
       },
       "retentionLog": {
         ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('gdf/staff').child(auth.uid).exists()",

@@ -1,19 +1,37 @@
 # Choix de conception : « Jour 1 → Dernier jour » pour les Gardiens du Futur
 
-Notre musée raconte les réussites de l'Humanité. Nous n'avons pas construit une plateforme de ressources humaines : nous avons adapté le cycle de vie d'un compte, de l'arrivée au départ, aux personnes qui font vivre le musée : les contributeurs.
+Le musée raconte les réussites de l'Humanité. Nous n'avons pas construit une plateforme de ressources humaines : nous avons adapté le cycle de vie d'un compte, de l'arrivée au départ, aux personnes qui font vivre le musée, ses contributeurs.
 
-**Pourquoi le musée reste ouvert à toutes et tous.** Découvrir les réussites de l'Humanité est un droit, pas un privilège. Visiter, explorer et se souvenir ne demandent ni compte ni validation.
+**Le musée reste ouvert à toutes et tous.** Visiter ne demande ni compte ni validation. Seul le rôle de contributeur, qui engage la fiabilité des collections, demande une accréditation.
 
-**Pourquoi l'accréditation des contributeurs demande une validation.** Enrichir les collections engage la fiabilité du musée : un récit imaginé ne doit pas passer pour un fait. L'arrivée d'un contributeur est donc validée par un autre rôle, le conservateur, qui peut prendre en charge, laisser en attente, mettre en pause avec un motif ou une question, approuver ou refuser avec explication. Le candidat ne peut jamais se valider lui-même : les droits sont attribués par le serveur, jamais par le navigateur.
+## Trois rôles
 
-**Comment le cycle de vie est adapté aux contributeurs.** À l'arrivée : demande, examen, activation, récapitulatif (identifiant, permissions, prochaines étapes) et parcours d'accueil en sept étapes. Pendant la mission : propositions de contributions, modérées à leur tour. Au départ : date de clôture choisie, durée de conservation, rappels, révocation des droits, effacement.
+- **Demandeur, puis Gardien** : dépose la demande, la suit, contribue, programme son départ. Il ne peut jamais se valider lui-même : les droits sont attribués par le serveur, jamais par le navigateur.
+- **Administrateur (validateur)** : seul rôle qui décide. Il prend en charge, laisse en attente, met en pause avec un motif ou une question, reprend, approuve ou refuse avec explication.
+- **Responsable** : la personne que le demandeur désigne par son adresse e-mail. Elle est tenue informée (activation, départ, rappels à 7 jours et 24 heures, clôture) et consulte son équipe **en lecture seule**. Elle ne décide de rien : séparer « être informé » et « décider » évite qu'un responsable valide une accréditation à la place des administrateurs.
 
-**Pourquoi un suivi en temps réel.** Une demande sans nouvelles crée de l'incertitude. Le candidat voit à tout moment l'état de sa demande (Envoyée, En cours, En pause, Validée), qui en est responsable et ce qui est attendu de lui, sans recharger la page. Les changements sont aussi annoncés aux lecteurs d'écran.
+## États de la demande
 
-**Pourquoi des notifications.** Elles évitent les responsabilités oubliées : le conservateur est averti d'une nouvelle demande ou d'une réponse du candidat, le Gardien d'une décision et des échéances de départ. Chaque notification est enregistrée avec le changement d'état qui la provoque et n'est jamais envoyée deux fois. Aujourd'hui elles sont dans l'application ; le canal e-mail n'est pas configuré.
+Quatre statuts officiels sont affichés au demandeur : **Envoyée, En cours, En pause, Validée** (plus « Refusée »). En coulisse, « En cours » regroupe l'examen et l'attente de décision, et « Validée » couvre l'approbation et l'activation du compte. Une pause porte toujours un motif ; elle peut contenir une question à laquelle le demandeur répond, mais seul un administrateur reprend l'examen. Un refus est toujours motivé. Les transitions autorisées sont écrites une seule fois (machine à états) et utilisées par le serveur, les tests et l'interface.
 
-**Pourquoi un départ qui respecte la vie privée.** Partir ne doit pas laisser de données oubliées. La personne choisit la date de clôture et la durée de conservation (effacement immédiat, 30 ou 90 jours : des choix de produit, pas des durées légales), est prévenue avant, peut annuler, et peut demander l'effacement immédiat. À la clôture ses droits sont réellement révoqués ; ses données personnelles sont ensuite supprimées et ses contributions approuvées sont anonymisées. Nous ne prétendons pas à la conformité RGPD : nous appliquons des principes de minimisation, de transparence et de maîtrise.
+## Durées de conservation : un choix de produit
 
-**Pourquoi une interface 2D accessible.** Le musée peut être immersif ; la gestion d'un compte doit être simple pour tout le monde : navigation au clavier, lecteurs d'écran, contrastes, formulaires étiquetés, états écrits en toutes lettres et pas seulement en couleur, mouvement réduit. Les limites restantes sont décrites honnêtement dans `docs/ACCESSIBILITY.md`.
+À son départ, la personne choisit la date de clôture (au moins 1 jour, au plus 1 an à l'avance) et la conservation de ses données : **immédiate, 30 jours ou 90 jours**. Ce sont des **choix de produit**, pas des durées imposées par une loi : nous n'invoquons aucune obligation légale et nous ne prétendons pas à la conformité RGPD. Nous appliquons des principes de minimisation, de transparence et de maîtrise : rappels à 7 jours et 24 heures, annulation possible jusqu'à la clôture, droits réellement révoqués à la clôture, données personnelles supprimées à l'échéance, contributions approuvées anonymisées (« Ancien·ne Gardien·ne ») et journal d'effacement qui n'identifie personne. La personne peut aussi exporter ses données.
 
-**Pourquoi un module indépendant et intégrable.** Le portail fonctionne seul, avec des collections de démonstration, et se branche sur le musée par des contrats clairs (identité, collections, navigation, événements, contributions approuvées) et un montage sous `/guardians`. Le musée n'a besoin que d'une réécriture de route et d'un lien de navigation ; le retour arrière est immédiat.
+## Accessibilité
+
+Le musée peut être immersif ; gérer son compte doit rester simple : interface 2D, navigation au clavier, formulaires étiquetés, états écrits en toutes lettres (pas seulement en couleur), changements de statut annoncés aux lecteurs d'écran, mouvement réduit. Un lecteur vocal optionnel (Web Speech API, jamais lancé automatiquement) complète, sans le remplacer, un lecteur d'écran. Nous ne revendiquons pas de conformité : ce qui a été mesuré et ce qui ne l'a pas été figure dans `docs/ACCESSIBILITY.md` et `docs/ACCESSIBILITY-TESTS.md`.
+
+## Ce qui est simulé, et ce qui ne l'est pas
+
+- **Le temps est simulé en démonstration.** Un administrateur peut avancer une horloge virtuelle (décalage côté serveur, panneau « Temps de démonstration (simulé) ») pour voir les rappels, la clôture et l'effacement sans attendre des jours. L'heure du système n'est jamais modifiée ; chaque avance est consignée. Ce décalage est global : on le remet à zéro après la démonstration.
+- **L'e-mail est intégré, pas externe.** Les messages sont déposés, avec l'adresse réelle du destinataire, dans une boîte de réception intégrée au portail (`/messagerie`). Un envoi SMTP est prévu mais **n'a jamais été exercé et aucun fournisseur n'est configuré** : sans `SMTP_URL`, aucun e-mail ne quitte le portail.
+- Les durées de clôture et de conservation sont réelles ; seul le temps qui passe est simulé en démonstration. L'exécution réelle repose sur un worker planifié (Cloud Function ou appel périodique de l'API) dont le déploiement n'est pas confirmé.
+
+## Un module indépendant et intégrable
+
+Le portail fonctionne seul et se branche sur le musée par des contrats clairs (identité, collections, navigation, événements, contributions approuvées) et un montage sous `/guardians`. Le musée n'a besoin que d'une réécriture de route et d'un lien de navigation ; le retour arrière est immédiat (`docs/INTEGRATION.md`).
+
+## Compléments hors des six points du défi
+
+Lecteur vocal, contributions soumises à relecture, passeport temporel (exploration du musée) : ce sont des extras qui donnent du sens au rôle de Gardien. Ils ne remplacent aucune des six exigences.

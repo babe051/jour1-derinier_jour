@@ -54,14 +54,14 @@ export default function AidePage() {
               <li>L&rsquo;interface utilise un thème sombre à texte clair et ne repose jamais sur la couleur seule pour transmettre une information.</li>
               <li>Si votre système demande de réduire les animations, l&rsquo;indication visuelle qui accompagne un changement de statut est désactivée.</li>
             </ul>
-            <p className="small muted">Ce portail n&rsquo;a pas fait l&rsquo;objet d&rsquo;un audit d&rsquo;accessibilité complet. Si vous rencontrez un obstacle, signalez-le aux conservateurs.</p>
+            <p className="small muted">Ce portail n&rsquo;a pas fait l&rsquo;objet d&rsquo;un audit d&rsquo;accessibilité complet. Si vous rencontrez un obstacle, signalez-le aux administrateurs.</p>
           </section>
 
           <section id="cycle" aria-labelledby="cycle-t" className="stack">
             <h2 id="cycle-t" className="section" style={{ marginTop: 0 }}>Cycle de vie de la demande</h2>
             <ol className="stack muted">
-              <li><strong>Envoyée</strong> : votre demande est enregistrée et attend la prise en charge d&rsquo;un conservateur.</li>
-              <li><strong>En cours</strong> : un conservateur examine votre dossier. Il peut vous poser une question ; l&rsquo;examen est alors <strong>en pause</strong> jusqu&rsquo;à votre réponse.</li>
+              <li><strong>Envoyée</strong> : votre demande est enregistrée et attend la prise en charge d&rsquo;un administrateur.</li>
+              <li><strong>En cours</strong> : un administrateur examine votre dossier. Il peut vous poser une question ; l&rsquo;examen est alors <strong>en pause</strong> jusqu&rsquo;à votre réponse.</li>
               <li><strong>Validée</strong> : votre espace Gardien est créé automatiquement. Si l&rsquo;activation rencontre un incident, elle est relancée sans action de votre part.</li>
               <li><strong>Refusée</strong> : le motif vous est communiqué et vous pouvez déposer une nouvelle demande.</li>
             </ol>

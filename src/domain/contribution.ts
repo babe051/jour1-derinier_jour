@@ -80,7 +80,7 @@ export const CONTRIBUTION_STATUS_LABEL: Record<ContributionStatus, string> = {
   rejected: "Refusée",
 };
 
-/** L'auteur peut modifier tant que la proposition n'est pas entre les mains des conservateurs. */
+/** L'auteur peut modifier tant que la proposition n'est pas entre les mains des administrateurs. */
 export function isAuthorEditable(s: ContributionStatus): boolean {
   return s === "draft" || s === "changes_requested";
 }

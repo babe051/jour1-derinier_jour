@@ -26,7 +26,7 @@ export function Field({
       ) : null}
       {children({ id, "aria-describedby": describedBy, "aria-invalid": error ? true : undefined })}
       {error ? (
-        <p className="error-text" id={errId}>
+        <p className="error-text" id={errId} role="alert">
           {error}
         </p>
       ) : null}

@@ -36,6 +36,8 @@ interface AuthCtx {
   /** Rôles lus en temps réel depuis des documents serveur (non modifiables par le client). */
   rolesReady: boolean;
   isStaff: boolean;
+  /** Vrai si au moins une demande nomme cet utilisateur comme responsable (index tenu par le serveur, lecture seule). */
+  isManager: boolean;
   membership: MembershipView | null;
   ensureAnonymous: () => Promise<void>;
   register: (p: { email: string; password: string; displayName: string }) => Promise<{ linked: boolean }>;
@@ -69,7 +71,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const permanentUid = user && !user.isAnonymous ? user.uid : null;
   const staff = useLiveDoc<Record<string, unknown>>(permanentUid ? P.staff(permanentUid) : null);
   const mem = useLiveDoc<MembershipView>(permanentUid ? P.membership(permanentUid) : null);
-  const rolesReady = ready && (!permanentUid || (staff.status !== "loading" && mem.status !== "loading"));
+  const mgr = useLiveDoc<Record<string, unknown>>(permanentUid ? P.managerIndexOf(permanentUid) : null);
+  const rolesReady = ready && (!permanentUid || (staff.status !== "loading" && mem.status !== "loading" && mgr.status !== "loading"));
 
   const ensureAnonymous = useCallback(async () => {
     const auth = firebaseAuth();
@@ -108,6 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isAnonymous: !!user?.isAnonymous,
     rolesReady,
     isStaff: !!staff.data,
+    isManager: Object.keys(mgr.data ?? {}).some((k) => k !== "id"),
     membership: mem.data,
     ensureAnonymous,
     register,

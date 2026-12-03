@@ -15,7 +15,7 @@ export default function ContributionsPage() {
       <header className="page-head">
         <p className="eyebrow">Mon espace</p>
         <h1>Mes contributions</h1>
-        <p className="lede">Suivez l’état de vos propositions, de brouillon à décision des conservateurs.</p>
+        <p className="lede">Suivez l’état de vos propositions, de brouillon à décision des administrateurs.</p>
         <div className="row" style={{ marginTop: "1rem" }}>
           <Link className="btn btn--primary" href="/espace/contributions/nouvelle">Nouvelle proposition</Link>
           <LiveBadge status={live.status} />
@@ -50,7 +50,7 @@ export default function ContributionsPage() {
                 <p className={`notice ${c.status === "rejected" ? "notice--error" : ""}`}>
                   <span>{CONTRIBUTION_STATUS_LABEL[c.status]}</span>
                   <br />
-                  <span style={{ fontWeight: 400 }}>{c.reviewNote || "Aucun commentaire du conservateur."}</span>
+                  <span style={{ fontWeight: 400 }}>{c.reviewNote || "Aucun commentaire du administrateur."}</span>
                 </p>
               ) : null}
             </li>

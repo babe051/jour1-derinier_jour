@@ -95,7 +95,7 @@ async function main() {
         continue;
       }
       const applicant = await resolvePrincipal(deps, s.uid, false);
-      const { id } = await submitRequest(deps, applicant, { displayName: s.displayName, collection: s.collection, area: s.area, motivation: s.motivation });
+      const { id } = await submitRequest(deps, applicant, { displayName: s.displayName, collection: s.collection, area: s.area, motivation: s.motivation, managerEmail: "responsable@gardiens-test.dev" });
       if (s.target !== "submitted") await decideRequest(deps, curator, id, { action: "start_review" });
       if (s.target === "paused") {
         await decideRequest(deps, curator, id, { action: "request_info", question: "Pouvez-vous préciser les sources que vous comptez utiliser pour vos propositions ?" });

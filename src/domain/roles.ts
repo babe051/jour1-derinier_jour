@@ -19,7 +19,7 @@ export type Permission = (typeof CONTRIBUTOR_PERMISSIONS)[number];
 export const PERMISSION_LABEL: Record<Permission, string> = {
   "contribution:create": "Proposer une réussite, une découverte ou une innovation",
   "contribution:edit_own": "Modifier vos brouillons et vos propositions en attente de modifications",
-  "contribution:submit_own": "Soumettre vos propositions à l'examen des conservateurs",
+  "contribution:submit_own": "Soumettre vos propositions à l'examen des administrateurs",
   "contribution:view_own": "Suivre l'état de vos propositions",
   "membership:schedule_departure": "Programmer la fin de votre mission (« Terminer ma mission »)",
   "passport:view": "Présenter votre passeport de Gardien",

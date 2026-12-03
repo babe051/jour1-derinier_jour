@@ -180,7 +180,7 @@ export default function RequestDetailPage() {
       setActive(null);
       setSuccess(`${ACTION_DONE[def.action]} Statut : ${STATUS_LABEL[res.status]}.`);
     } catch (e) {
-      const msg = e instanceof ApiError ? (e.status === 409 ? `${e.message} Un autre conservateur a peut-être déjà traité cette demande : l'affichage va se mettre à jour.` : e.message) : "Erreur inattendue.";
+      const msg = e instanceof ApiError ? (e.status === 409 ? `${e.message} Un autre administrateur a peut-être déjà traité cette demande : l'affichage va se mettre à jour.` : e.message) : "Erreur inattendue.";
       if (def.field) setDialogError(msg);
       else setPageError(msg);
     } finally {
@@ -422,7 +422,7 @@ export default function RequestDetailPage() {
                   <p>
                     <strong>{e.from ? `${STATUS_LABEL[e.from]} → ${STATUS_LABEL[e.to]}` : `Création : ${STATUS_LABEL[e.to]}`}</strong>{" "}
                     <span className="small muted">
-                      par {e.actor === "curator" ? "un conservateur" : e.actor === "applicant" ? "le candidat" : "le système"}
+                      par {e.actor === "curator" ? "un administrateur" : e.actor === "applicant" ? "le candidat" : "le système"}
                     </span>
                     {e.visibility === "staff" ? (
                       <>

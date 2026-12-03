@@ -1,44 +1,118 @@
 # Correspondance avec les exigences officielles (défi « Jour 1 → Dernier jour »)
 
-Ce document relie chacune des 6 exigences officielles à la fonctionnalité réalisée, à la page, au code serveur, au test d'acceptation et à la démonstration. Les noms de tests sont ceux des fichiers du dépôt. Quand aucun test automatisé n'existe, la mention **« à vérifier / non testé »** est portée explicitement.
+Ce document relie chacune des 6 exigences officielles à ce qui est réalisé, à l'endroit du code, et à son **statut honnête**.
 
-Légende des tests :
-- `U` = `tests/unit/domain.test.ts` (`npm test`).
-- `L` = `tests/emulator/lifecycle.test.ts` (`npm run test:emulator`).
-- `CD` = `tests/emulator/contributions-departure.test.ts` (`npm run test:emulator`).
-- `R` = `tests/emulator/rules.test.ts` (`npm run test:emulator`).
-- `E2E` = tests Playwright (`npm run test:e2e`).
+Base de données : Firebase Realtime Database (nœud `gdf/`) ; authentification : Firebase Authentication ; projet réel `jour1-derinier-jour`.
 
-La liste complète des routes figure en fin de document.
+## Légende des statuts
 
-## Exigences obligatoires
+- **Prouvé** : exécuté et vérifié manuellement sur le projet réel (Realtime Database et Authentication de production).
+- **Fait** : implémenté dans le code ; non vérifié de bout en bout sur le projet réel (ou seulement par tests unitaires).
+- **Partiel** : implémenté avec une limite précisée.
+- **Non fait** : absent ou jamais exercé.
 
-| # | Exigence officielle | Fonctionnalité | Page(s) | Backend | Test d'acceptation | Démonstration |
-|---|---|---|---|---|---|---|
-| 1 | **Une arrivée en plusieurs étapes** : demande validée par un autre rôle, états accepté, refusé, en attente, en pause | Le candidat (identité permanente) dépose une demande ; un conservateur (rôle serveur `gdf_staff`) la prend en charge, la met en attente, la met en pause (motif ou question), la reprend, l'approuve ou la refuse (motif obligatoire). Le candidat ne peut jamais décider. Une seule demande ouverte par identité. | `/demande/suivi` (candidat), `/conservateur/demandes/[id]` (conservateur) | `src/server/requests.ts` : `submitRequest`, `decideRequest`, `respondToClarification` ; machine à états `src/domain/accreditation.ts` ; API `POST /api/requests`, `POST /api/requests/[id]/decision`, `POST /api/requests/[id]/respond` | `L` : « parcourt soumission → examen → pause/clarification → reprise → approbation → activation » ; « refus : motif obligatoire… » ; « en attente de décision puis pause » ; « empêche le doublon de demande et l'anonyme de postuler » ; « un candidat ne peut pas décider ni répondre à la place d'un autre » ; « deux approbations simultanées… ». `U` : « autorise le chemin nominal », « interdit les sauts d'état », « interdit au candidat de décider… », « exige un motif pour pause et refus ». | JURY-DEMO étapes 1 à 8 |
-| 2 | **Un suivi en temps réel** : Envoyée, En cours, En pause, Validée | Frise et libellés de statut mis à jour par abonnement Firestore (`onSnapshot`), sans rechargement ; changements annoncés aux lecteurs d'écran (régions `aria-live`). Responsable actuel et prochaine action affichés. | `/demande/suivi` | Écritures serveur uniquement ; lecture client autorisée par `firestore.rules` (`gdf_requests`, sous-collection `events` filtrée par visibilité) ; client : `src/hooks/useLive.ts`, `src/features/shared/Announcer.tsx`, `src/components/ui/Timeline.tsx` | `U` : « projette les 4 statuts officiels », « construit une frise avec états distincts ». `R` : « le candidat lit sa demande mais pas celle d'un autre », « l'historique staff est invisible du candidat… ». **Mise à jour en direct dans le navigateur : à vérifier / non testé automatiquement** (le dossier `tests/e2e` ne contient aucun test à ce jour). | JURY-DEMO : deux fenêtres côte à côte, le statut de A change à chaque action de B |
-| 3 | **Un récapitulatif à l'activation** : identifiant, accès et permissions, prochaines étapes ; l'utilisateur est ensuite guidé | À l'approbation, le serveur exécute une activation idempotente : crée l'adhésion (`gdf_memberships`) avec identifiant `GDF-2046-XXXXXX` et permissions, écrit le récapitulatif (`gdf_summaries`) et notifie le Gardien et le conservateur référent dans la même transaction. Le Gardien est guidé par un parcours d'accueil de 7 étapes (`src/domain/onboarding.ts`). Échec d'activation : état `provisioning_failed`, nouvelle tentative automatique par le worker. | `/espace/activation`, `/espace` (passeport), `/espace/parcours` | `provisionMembership` dans `src/server/requests.ts` ; `markOnboardingStep` dans `src/server/contributions.ts` ; `POST /api/membership/onboarding` | `L` : cycle nominal (activation, adhésion, récapitulatif, notifications) ; « l'activation est idempotente » ; « récupère un échec d'activation via le worker ». `CD` : « valide les étapes d'accueil côté serveur ». `U` : « suit la progression d'accueil », « génère un identifiant d'accréditation lisible ». | JURY-DEMO étapes 9 à 12 |
-| 4 | **Un départ maîtrisé** : clôture planifiée, choix de durée de conservation, rappels, respect de la vie privée | Le Gardien (ou un conservateur, avec motif) programme une date de clôture et choisit la conservation : effacement immédiat, 30 ou 90 jours (valeurs par défaut du produit, pas des durées légales). Rappels à 7 jours et 24 heures avant. À l'échéance : adhésion clôturée, permissions vidées, notifications. Après la conservation : suppression des données personnelles, anonymisation des contributions approuvées, journal d'effacement non identifiant. Annulation possible avant la clôture. Demande d'effacement immédiat. | `/espace/depart`, `/conservateur/membres` | `src/server/departure.ts` (`scheduleOwnDeparture`, `scheduleStaffDeparture`, `cancelDeparture`, `requestErasure`) ; `src/server/worker.ts` (`sendReminders`, `executeClosures`, `cleanupExpired`) ; `src/domain/retention.ts` ; API `POST/DELETE /api/departure`, `POST /api/departure/erase`, `POST/DELETE /api/curator/members/[uid]/departure` | `CD` : « programme, rappelle (sans doublon), clôture, révoque, puis efface après conservation » ; « annulation avant exécution » ; « effacement immédiat » ; « clôture initiée par un conservateur… » ; « identité exclusive : le compte Firebase est désactivé… ; identité partagée : jamais » ; « notifications : un rejeu du même événement ne crée jamais de doublon ». `U` : « calcule l'échéance de suppression », « valide la date de clôture », « calcule les rappels dus ». | JURY-DEMO étapes 17 à 24 (horloge accélérée) |
-| 5 | **Un parcours accessible** : clavier, lecteurs d'écran, contraste, formulaires accessibles, changements de statut accessibles | Voir `docs/ACCESSIBILITY.md` : lien d'évitement, focus visible, frise textuelle (état écrit + icône distincte, pas la couleur seule), régions `aria-live`, champs étiquetés, mouvement réduit. | Toutes les pages | `src/components/ui/*` (`Field`, `Dialog`, `Timeline`, `Status`), `src/features/shared/Announcer.tsx`, `src/styles/museum.css` | `U` : « construit une frise avec états distincts (pas seulement la couleur) ». **Audit axe, navigation clavier et lecteur d'écran : voir la section « Résultats des tests » de `docs/ACCESSIBILITY.md`. Ce qui n'y figure pas est à vérifier / non testé.** | JURY-DEMO : parcours au clavier seul |
-| 6 | **Documentation** : courte explication des choix | `docs/CHOIX-CONCEPTION.md` (une page, en français) et la documentation technique de ce dossier. | n/a | n/a | Revue manuelle. | À lire en introduction de la démonstration |
+Tests automatisés : seuls les **tests unitaires** (`npm test`, 4 fichiers, 37 cas) ont été exécutés et passent ; typage sans erreur ; lint sans erreur (1 avertissement). Les suites `tests/emulator/*` (intégration et règles), `tests/e2e/lifecycle.spec.ts` (Playwright) **n'ont pas été exécutées contre le code actuel** : elles ne sont citées ici que comme couverture prévue, jamais comme preuve.
 
-## Compléments aux exigences (transversaux à l'énoncé de la mission)
+Vérifié manuellement sur le projet réel : demande du demandeur, puis côté administrateur prise en charge, pause, demande d'informations, reprise, approbation ; membre actif ; récapitulatif d'activation, passeport, parcours d'accueil, notifications ; contribution (création, soumission, approbation) ; programmation du départ ; parcours du rôle responsable ; boîte intégrée et export ; worker (rappels, clôture, effacement après conservation, annulation) sur des comptes jetables. **Non vérifié** : SMTP, NVDA, VoiceOver, suites émulateurs, Playwright, Lighthouse (sauf mention contraire dans `docs/ACCESSIBILITY-TESTS.md`).
 
-Ces éléments soutiennent les exigences ci-dessus ; ils ne sont pas dans la liste officielle des six.
+## Les trois rôles
 
-| Élément | Statut | Détail | Test |
+| Rôle | Identifiant interne / stockage | Capacités | Statut |
 |---|---|---|---|
-| Autorisation côté serveur : une identité Firebase seule n'accorde aucun droit | Obligatoire pour la sécurité | `src/domain/roles.ts`, `src/server/auth.ts` | `U` : « une identité Firebase seule n'accorde aucun droit », « une session anonyme n'a jamais de droit… », « une adhésion clôturée n'a plus de permission » |
-| Règles Firestore : lecture ciblée, aucune écriture client sauf l'état de lecture des notifications | Obligatoire pour la sécurité | `firestore.rules` | `R` (10 cas : anonyme, candidat, conservateur, historique, journaux, notifications, contributions, adhésion/départ/récapitulatif, collections système) |
-| Notifications persistantes, sans doublon, dans la même transaction que le changement d'état | Obligatoire pour les exigences 1, 3, 4 | `src/server/notify.ts` | `CD` : « notifications : un rejeu du même événement ne crée jamais de doublon » ; `U` : « déduplique par identifiant déterministe ». Canal e-mail : **non configuré** (notifications dans l'application uniquement) |
-| Traitement planifié testé sur le code réel du worker | Obligatoire pour l'exigence 4 | `src/server/worker.ts` | `CD` (horloge injectée) |
-| Contributions au musée (brouillon, soumission, modération, export sans donnée personnelle) | Complément fonctionnel : donne un sens au rôle de Gardien | `src/server/contributions.ts`, `GET /api/export/contributions` | `CD` : « réserve la création aux Gardiens actifs », « brouillon → soumission → examen → modifications → approbation, export sans donnée personnelle », « refuse une réussite documentée sans source… » |
-| Démonstration accélérée (horloge décalée) | Outil de démonstration, émulateurs uniquement | `src/server/deps.ts` (`demoClockEnabled`), `POST /api/demo/advance` | **À vérifier / non testé** automatiquement (la logique du worker est testée avec horloge injectée ; l'endpoint lui-même n'a pas de test dédié confirmé) |
-| Passeport temporel (exploration du musée) | **Optionnel**, non requis par le défi secondaire ; il ne remplace pas l'exigence 2 | `/passeport-temporel` ; `src/features/museum-passport/` (état local au navigateur, événements `museum:event`) | `U` ne couvre pas ce module : **à vérifier / non testé automatiquement** |
-| Intégration au musée (adaptateurs, base path, module) | Préparation, hors des 6 exigences | `docs/INTEGRATION.md` | Test manuel décrit dans ce document ; non automatisé |
+| Demandeur, puis Gardien | `gdf/memberships/{uid}` | Demande, suivi, réponse aux informations, récapitulatif, parcours, contributions, départ, export | Prouvé |
+| Administrateur / validateur | `curator`, `gdf/staff/{uid}`, `/conservateur` ; premier compte : `npm run bootstrap:curator -- <email> --confirm-production` | Seul rôle qui décide ; modère ; gère les départs ; pilote le temps simulé | Prouvé (décisions : prise en charge, pause, informations, reprise, approbation) |
+| Responsable (manager) | `managerEmail` / `managerUid` sur la demande, `gdf/managerIndex`, `/responsable` | Lecture seule ; reçoit activation, départ, rappels 7 j et 24 h, clôture ; ne décide jamais | Prouvé |
 
-## Routes de l'application
+## Les six exigences
 
-Pages (`src/app/**/page.tsx` au moment de la rédaction) : `/` (accueil du portail), `/devenir-gardien`, `/connexion`, `/demande` (formulaire), `/demande/suivi`, `/aide` (aide et accessibilité), `/notifications`, `/passeport-temporel` ; espace Gardien : `/espace`, `/espace/activation`, `/espace/passeport`, `/espace/parcours`, `/espace/contributions`, `/espace/contributions/nouvelle`, `/espace/contributions/[id]`, `/espace/depart`, `/espace/profil` ; espace conservateur : `/conservateur`, `/conservateur/demandes/[id]`, `/conservateur/contributions`, `/conservateur/membres`.
+### 1. Une arrivée en plusieurs étapes (demande validée par un autre rôle ; accepté, refusé, en attente, en pause)
 
-Routes API (`src/app/api/**/route.ts`) : `POST /api/requests`, `POST /api/requests/[id]/decision`, `POST /api/requests/[id]/respond`, `POST /api/membership/onboarding`, `POST /api/contributions`, `PATCH|DELETE /api/contributions/[id]`, `POST /api/contributions/[id]/submit`, `POST /api/contributions/[id]/review`, `POST|DELETE /api/departure`, `POST /api/departure/erase`, `POST|DELETE /api/curator/members/[uid]/departure`, `GET /api/export/contributions`, `POST /api/demo/advance`, `POST /api/worker/tick`.
+| Élément | Statut | Détail |
+|---|---|---|
+| Demande déposée par le demandeur, une seule demande ouverte par identité, e-mail du responsable requis | Prouvé (dépôt) ; anti-doublon : Fait | `submitRequest` (`src/server/requests.ts`), `/demande` |
+| Validation par un autre rôle ; le demandeur ne peut jamais décider | Fait | Toutes les routes de décision exigent `requireCurator` ; règles : aucune écriture client. Cas de test écrit (`lifecycle.test.ts`), non exécuté ; test unitaire « interdit au candidat de décider… » exécuté |
+| Prise en charge, pause avec motif, demande d'informations et réponse du demandeur, reprise, approbation | Prouvé | `decideRequest`, `respondToClarification` ; page `/conservateur/demandes/[id]` |
+| En attente de décision (`pending_decision`) | Fait | Action « Laisser en attente de décision » ; non listée dans les vérifications live |
+| Refus avec motif obligatoire | Fait | Motif d'au moins 3 caractères exigé par la machine à états (test unitaire « exige un motif pour pause et refus ») ; refus non listé dans les vérifications live |
+| Machine à états, transitions interdites refusées | Fait (tests unitaires exécutés) | `src/domain/accreditation.ts` : « autorise le chemin nominal », « interdit les sauts d'état » |
+
+### 2. Un suivi en temps réel (Envoyée, En cours, En pause, Validée)
+
+| Élément | Statut | Détail |
+|---|---|---|
+| Statut mis à jour sans rechargement | Prouvé (demande suivie pendant les actions de l'administrateur) | Abonnements `onValue` (`src/hooks/useLive.ts`), page `/demande/suivi` |
+| 4 statuts officiels projetés (plus Refusée) | Fait | `publicStage` ; test unitaire « projette les 4 statuts officiels » exécuté |
+| Motif de la pause, responsable actuel, prochaine action, historique visibles par le demandeur | Prouvé (pause avec motif) ; reste : Fait | `currentResponsible`, `nextExpectedAction` ; l'historique interne des administrateurs n'est jamais lisible par le demandeur (règles) |
+| Changements annoncés aux lecteurs d'écran | Fait ; **non testé avec NVDA ni VoiceOver** | Régions `aria-live` (`Announcer.tsx`) |
+| Frise qui ne repose pas sur la couleur seule | Fait (test unitaire exécuté : états de données, pas le rendu) | `buildTimeline` |
+
+### 3. Un récapitulatif à l'activation (identifiant, accès et permissions, prochaines étapes) puis un guidage
+
+| Élément | Statut | Détail |
+|---|---|---|
+| Activation serveur idempotente après approbation | Prouvé | `provisionMembership` ; identifiant `GDF-2046-XXXXXX`, 6 permissions |
+| Récapitulatif à l'activation, **sans mot de passe ni jeton** | Prouvé (récapitulatif et notifications) ; absence de secret : Fait (test unitaire « n'écrit jamais de secret ») | `/espace/activation`, `gdf/summaries`, e-mails dans `/messagerie` |
+| Récapitulatif au demandeur, à l'administrateur et au responsable | Prouvé (demandeur et responsable) | `deliveredTo`, `managerActivationCopy` |
+| Parcours d'accueil en 7 étapes, passeport de Gardien | Prouvé | `/espace/parcours`, `/espace/passeport` ; `src/domain/onboarding.ts` |
+| E-mail externe du récapitulatif | **Non fait** | Seule la boîte intégrée est alimentée ; `SMTP_URL` non configuré, chemin SMTP jamais exercé |
+
+### 4. Un départ maîtrisé (clôture planifiée, conservation, rappels, vie privée)
+
+| Élément | Statut | Détail |
+|---|---|---|
+| Clôture planifiée (≥ 1 jour, ≤ 1 an), par le Gardien ou par un administrateur avec motif | Prouvé (par le Gardien) ; par un administrateur : Fait | `src/server/departure.ts` |
+| Conservation immédiate, 30 jours ou 90 jours, avec explication | Prouvé | **Choix de produit, pas des durées légales** ; `src/domain/retention.ts`, `/espace/depart` |
+| Rappels 7 jours et 24 heures (Gardien, administrateurs, responsable) | Prouvé (worker, comptes jetables) | `sendReminders` ; un seul rappel (le plus proche) par passage |
+| Annulation jusqu'à la clôture | Prouvé | `cancelDeparture` |
+| Clôture : droits révoqués ; en `exclusive`, compte Auth désactivé et jetons révoqués | Prouvé (clôture) ; désactivation Auth : dépend de `GDF_ACCOUNT_OWNERSHIP` | `executeClosures` |
+| Effacement après conservation, contributions approuvées anonymisées (« Ancien·ne Gardien·ne »), journal non identifiant | Prouvé (effacement des demandes, notifications, adhésion, contributions) ; la suppression de la boîte e-mail et des messages du responsable vient d'être ajoutée et n'a pas été rejouée en conditions réelles |
+| Export des données personnelles | Prouvé | `GET /api/me/export`, bouton « Exporter mes données » sur `/espace/depart` |
+| Rappels et avis par e-mail externe | **Non fait** | Notifications dans l'application et boîte intégrée seulement |
+| Exécution automatique à l'heure réelle (Cloud Function `gardiensWorker`) | **Partiel** : code présent, **déploiement non confirmé** | Déclencheurs manuels : panneau de temps simulé, `POST /api/worker/tick`, `npm run worker:tick` |
+| Temps **simulé** pour la démonstration | Prouvé comme outil ; **simulation, pas du temps réel** | `POST /api/admin/time`, panneau « Temps de démonstration (simulé) » sur `/conservateur/membres`, audit `gdf/system/clockAudit` ; décalage global, le passage manuel traite tous les départs programmés |
+
+### 5. Un parcours accessible (clavier, lecteurs d'écran, contraste, formulaires, changements de statut)
+
+| Élément | Statut | Détail |
+|---|---|---|
+| Lien d'évitement, focus visible, formulaires étiquetés, états écrits en toutes lettres, mouvement réduit, boîtes de dialogue | **Fait** (décisions de conception) | `src/components/ui/*`, `src/styles/*.css` ; détail dans `docs/ACCESSIBILITY.md` |
+| Changements de statut annoncés (`aria-live`) | Fait, non vérifié avec un lecteur d'écran | `Announcer.tsx` |
+| Audit automatisé axe, navigation clavier, zoom 200 %, Lighthouse, annonces de statut | **Prouvé en partie** : axe sans violation sur 35 combinaisons page/rôle et avec 8 dialogues ouverts ; clavier scripté (ordre, piège, focus visible, dialogues) ; annonces `role=alert` des changements de statut ; Lighthouse accessibilité 100 sur 6 pages publiques ; zoom 200 % sans défilement horizontal après correction. **Non fait** : NVDA, VoiceOver, vrai Orca, Lighthouse sur pages connectées, dialogues non ouverts | détail et limites dans `docs/ACCESSIBILITY-TESTS.md` |
+| Conformité WCAG | **Non revendiquée** | |
+
+Les résultats réels de tests d'accessibilité se trouvent dans `docs/ACCESSIBILITY-TESTS.md`.
+
+### 6. Documentation (courte explication des choix)
+
+| Élément | Statut | Détail |
+|---|---|---|
+| Note de conception courte (rôles, états, conservation, accessibilité, ce qui est simulé) | **Fait** | `docs/CHOIX-CONCEPTION.md` |
+| Documentation technique | **Fait** | `README.md`, `docs/ARCHITECTURE.md`, `docs/INTEGRATION.md`, `docs/SECURITY-PRIVACY.md`, `docs/JURY-DEMO.md`, `docs/ACCESSIBILITY.md` |
+
+## Ce qui est simulé
+
+- **Le temps** : horloge virtuelle côté serveur (décalage `gdf/system/clockOffsetMs`), pilotée par un administrateur.
+- **L'e-mail** : boîte de réception intégrée au portail (`/messagerie`), avec l'adresse réelle du destinataire. Aucun e-mail externe n'est envoyé sans `SMTP_URL`, qui n'est pas configuré ; le chemin SMTP n'a jamais été exercé.
+
+## Compléments hors des six points du défi (extras)
+
+| Élément | Statut | Détail |
+|---|---|---|
+| Lecteur vocal | Fait, non testé avec des utilisateurs ni en restitution audio | Web Speech API, jamais lancé automatiquement, `src/features/voice/` ; 2 tests unitaires du découpage du texte |
+| Contributions avec relecture par les administrateurs, export sans donnée personnelle | Prouvé (création, soumission, approbation) | `src/server/contributions.ts`, `GET /api/export/contributions` |
+| Passeport temporel (exploration du musée, état local au navigateur) | Fait, non testé | `/passeport-temporel`, `src/features/museum-passport/` ; ne remplace pas l'exigence 2 |
+| Rôle responsable en lecture seule et boîte intégrée | Prouvé | Précisions utiles au défi, au-delà de sa liste officielle |
+| Intégration au musée (adaptateurs, base path) | Préparation, non réalisée | `docs/INTEGRATION.md` |
+
+## Routes
+
+Pages et routes API : liste tenue à jour dans `docs/ARCHITECTURE.md` (section « Routes de l'application »). Pages clés : `/demande`, `/demande/suivi`, `/messagerie`, `/notifications`, `/espace`, `/espace/activation`, `/espace/passeport`, `/espace/parcours`, `/espace/depart`, `/conservateur`, `/conservateur/demandes/[id]`, `/conservateur/membres`, `/conservateur/contributions`, `/responsable`, `/aide`.
+
+## Tests prévus (non exécutés contre le code actuel)
+
+| Fichier | Contenu prévu | Statut |
+|---|---|---|
+| `tests/emulator/lifecycle.test.ts` | 8 cas : cycle de la demande, refus, attente puis pause, anti-doublon, concurrence, activation idempotente, reprise d'échec, séparation des acteurs | Non exécuté |
+| `tests/emulator/contributions-departure.test.ts` | 10 cas : contributions, départ, rappels, clôture, effacement, propriété du compte | Non exécuté |
+| `tests/emulator/rules.test.ts` | 10 cas de règles de sécurité | Non exécuté |
+| `tests/e2e/lifecycle.spec.ts` | 3 scénarios Playwright (cycle complet en temps réel, accès visiteur refusé, pages publiques avec axe) | Non exécuté |

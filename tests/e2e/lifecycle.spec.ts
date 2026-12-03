@@ -56,6 +56,7 @@ test("cycle complet : candidat ↔ conservateur en temps réel, activation, cont
 
   // 3. Demande
   await a.getByLabel("Votre motivation").fill("Je souhaite documenter les réussites solaires du Maghreb pour inspirer les visiteurs du musée.");
+  await a.getByLabel("Adresse e-mail de votre responsable").fill("responsable@gardiens-test.dev");
   await axe(a, "demande");
   await a.getByRole("button", { name: "Envoyer ma demande" }).click();
   await a.waitForURL(/\/demande\/suivi/);

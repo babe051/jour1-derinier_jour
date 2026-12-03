@@ -143,7 +143,7 @@ function ConnexionForm() {
 
             <form className="form" onSubmit={onSubmit} noValidate aria-label={creating ? "Création de compte" : "Connexion"}>
               {creating && (
-                <Field label="Nom d'affichage" hint="2 à 60 caractères. Il sera visible des conservateurs et sur votre passeport." error={errors.displayName}>
+                <Field label="Nom d'affichage" hint="2 à 60 caractères. Il sera visible des administrateurs et sur votre passeport." error={errors.displayName}>
                   {(p) => (
                     <input {...p} ref={nameRef} className="input" type="text" autoComplete="nickname" maxLength={60} value={displayName} onChange={(e) => setDisplayName(e.target.value)} aria-required />
                   )}

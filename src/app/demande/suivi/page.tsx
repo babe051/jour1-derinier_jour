@@ -36,7 +36,7 @@ interface EventView {
   at: number | null;
 }
 
-const ACTOR_LABEL: Record<Actor, string> = { applicant: "Vous", curator: "Un conservateur", system: "Le système" };
+const ACTOR_LABEL: Record<Actor, string> = { applicant: "Vous", curator: "Un administrateur", system: "Le système" };
 const RESPONSE_MAX = 1500;
 
 function ClarificationForm({ requestId, question }: { requestId: string; question: string }) {
@@ -64,7 +64,7 @@ function ClarificationForm({ requestId, question }: { requestId: string; questio
     setBusy(true);
     try {
       await api(`/requests/${requestId}/respond`, { body: { response: text } });
-      announce("Votre réponse a été envoyée au conservateur.");
+      announce("Votre réponse a été envoyée au administrateur.");
       setResponse("");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "L'envoi a échoué. Réessayez.");
@@ -76,7 +76,7 @@ function ClarificationForm({ requestId, question }: { requestId: string; questio
 
   return (
     <form className="form" onSubmit={onSubmit} noValidate>
-      <Field label="Votre réponse au conservateur" hint={`Question posée : « ${question} »`} error={error}>
+      <Field label="Votre réponse au administrateur" hint={`Question posée : « ${question} »`} error={error}>
         {(p) => <textarea {...p} ref={ref} className="textarea" rows={5} value={response} onChange={(e) => setResponse(e.target.value)} aria-required />}
       </Field>
       <p className="counter">{response.trim().length} / {RESPONSE_MAX} caractères</p>
@@ -103,7 +103,7 @@ function CopyId({ id }: { id: string }) {
   }
   return (
     <span className="row" style={{ gap: "0.5rem", display: "inline-flex" }}>
-      <code className="kbd" aria-label={`Référence ${short.split("").join(" ")}`}>{short}</code>
+      <code className="kbd"><span aria-hidden="true">{short}</span><span className="sr-only">{`Référence ${short.split("").join(" ")}`}</span></code>
       <button type="button" className="btn btn--ghost btn--sm" onClick={() => void copy()}>{copied ? "Copiée" : "Copier"}</button>
     </span>
   );
@@ -217,7 +217,7 @@ function Tracking() {
 
             {openClarification && (
               <section className="panel" aria-labelledby="clar-title">
-                <h2 id="clar-title">Le conservateur vous pose une question</h2>
+                <h2 id="clar-title">L&rsquo;administrateur vous pose une question</h2>
                 <p className="muted" style={{ margin: "0.6rem 0 1rem" }}>Posée le {fmtDate(openClarification.askedAt)}.</p>
                 <ClarificationForm requestId={req.id} question={openClarification.question} />
               </section>
@@ -228,7 +228,7 @@ function Tracking() {
                 <h2 id="resp-title">Réponse envoyée</h2>
                 <p className="muted small">Question : {answered.question}</p>
                 <p style={{ marginTop: "0.6rem", whiteSpace: "pre-wrap" }}>{answered.response}</p>
-                <p className="muted small" style={{ marginTop: "0.6rem" }}>Envoyée le {fmtDate(answered.respondedAt)}. Le conservateur reprendra l&rsquo;examen prochainement.</p>
+                <p className="muted small" style={{ marginTop: "0.6rem" }}>Envoyée le {fmtDate(answered.respondedAt)}. L&rsquo;administrateur reprendra l&rsquo;examen prochainement.</p>
               </section>
             )}
 

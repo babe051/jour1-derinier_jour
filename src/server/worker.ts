@@ -4,6 +4,8 @@ import { P, arr } from "@/domain/paths";
 import { REMINDER_OFFSETS, RETENTION_OPTIONS, dueReminders, retentionDeadline } from "@/domain/retention";
 import type { Deps } from "./deps";
 import { curatorUids, notify, toCurators } from "./notify";
+import { managerClosureCopy, managerReminderCopy } from "@/domain/manager";
+import { managerContextForMember } from "./recipients";
 import { provisionMembership } from "./requests";
 import { list, multi, read, tx, write } from "./rt";
 import type { ContributionDoc, DepartureDoc, MembershipDoc, RequestDoc } from "./types";
@@ -29,7 +31,10 @@ async function acquireLease(deps: Deps, owner: string): Promise<boolean> {
   return res.committed;
 }
 async function releaseLease(deps: Deps, owner: string) {
-  await deps.db.ref(P.system("worker_lock")).transaction((cur: { owner?: string } | null) => (cur?.owner === owner ? { owner: "", until: 0 } : undefined));
+  // Pas de transaction : le SDK y propose d'abord `null` (cache vide), ce qui annulait la libération et laissait le verrou 60 s.
+  const ref = deps.db.ref(P.system("worker_lock"));
+  const cur = (await ref.get()).val() as { owner?: string } | null;
+  if (cur?.owner === owner) await ref.set({ owner: "", until: 0 });
 }
 
 /**
@@ -61,7 +66,8 @@ async function step(report: TickReport, fn: () => Promise<void>) {
 
 async function byStatus<T>(deps: Deps, base: string, status: string): Promise<(T & { id: string })[]> {
   const snap = await deps.db.ref(base).orderByChild("status").equalTo(status).get();
-  return list<T>(snap.val());
+  const rows = list<T>(snap.val());
+  return base === P.departuresAll && deps.onlyUids ? rows.filter((r) => deps.onlyUids!.includes(r.id)) : rows;
 }
 
 async function retryProvisioning(deps: Deps, report: TickReport) {
@@ -82,10 +88,12 @@ async function sendReminders(deps: Deps, report: TickReport) {
     const label = REMINDER_OFFSETS.find((r) => r.key === key)!.label;
     const when = DEPARTURE_REMINDER_COPY[key] ?? label;
     const curators = await curatorUids(deps);
+    const mgr = await managerContextForMember(deps, dep.id);
     // Notifications idempotentes d'abord, puis marquage : un plantage entre les deux ne crée jamais de doublon.
     report.remindersSent += await notify(deps, [
       { type: "departure_reminder", recipientUid: dep.id, dedupKey: `departure_reminder:${key}:${dep.closureAt}`, title: `Rappel : votre mission se termine ${when}`, body: "Pensez à finaliser vos propositions. Vous pouvez encore annuler votre départ.", link: "/espace/depart", important: true },
       ...toCurators(curators, { type: "departure_reminder", dedupKey: `departure_reminder:${dep.id}:${key}:${dep.closureAt}`, title: `Clôture imminente : ${dep.accreditationId}`, body: `L'adhésion ${dep.accreditationId} sera clôturée ${when}.`, link: "/conservateur/membres" }, dep.id),
+      ...mgr.uids.map((recipientUid) => ({ ...managerReminderCopy({ uid: dep.id, displayName: mgr.displayName, key, when, closureAt: dep.closureAt }), recipientUid, subjectUid: dep.id })),
     ]);
     await tx<DepartureDoc>(deps.db, P.departure(dep.id), (cur) => (cur && cur.status === "scheduled" ? { ...cur, remindersSent: [...new Set([...arr(cur.remindersSent), ...due])] } : (cur as DepartureDoc)));
   }
@@ -109,9 +117,11 @@ async function executeClosures(deps: Deps, report: TickReport) {
     await multi(deps.db, { [`${P.membership(d.id)}/status`]: "closed", [`${P.membership(d.id)}/permissions`]: null, [`${P.membership(d.id)}/closedAt`]: closedAt });
     const days = RETENTION_OPTIONS[dep.retention].days;
     const curators = await curatorUids(deps);
+    const mgr = await managerContextForMember(deps, d.id);
     await notify(deps, [
       { type: "membership_closed", recipientUid: d.id, dedupKey: `membership_closed:${dep.closureAt}`, title: "Votre mission est terminée", body: `Votre accès de Gardien est clôturé. Le musée reste ouvert à toutes et tous. Vos données personnelles seront ${days === 0 ? "supprimées sous peu" : `supprimées dans ${days} jours`}.`, link: "/espace/depart", important: true },
       ...toCurators(curators, { type: "membership_closed", dedupKey: `membership_closed:${d.id}:${dep.closureAt}`, title: `Adhésion clôturée : ${dep.accreditationId}`, body: `L'adhésion ${dep.accreditationId} est clôturée ; les droits de contribution sont révoqués.`, link: "/conservateur/membres" }, d.id),
+      ...mgr.uids.map((recipientUid) => ({ ...managerClosureCopy({ uid: d.id, displayName: mgr.displayName, closureAt: dep.closureAt, days }), recipientUid, subjectUid: d.id })),
     ]);
     report.closures++;
     if (deps.ownership === "exclusive") {
@@ -129,6 +139,8 @@ async function cleanupExpired(deps: Deps, report: TickReport) {
     const counts = { requests: 0, notifications: 0, contributionsDeleted: 0, contributionsAnonymized: 0, other: 0 };
     const updates: Record<string, unknown> = {};
 
+    const memberDoc = await read<{ displayName?: string }>(deps.db, P.membership(uid));
+    const managerUids = new Set<string>();
     // Demandes (et leurs historiques, récapitulatifs)
     const reqSnap = await deps.db.ref(P.requestsAll).orderByChild("applicantUid").equalTo(uid).get();
     for (const r of list<RequestDoc>(reqSnap.val())) {
@@ -136,15 +148,30 @@ async function cleanupExpired(deps: Deps, report: TickReport) {
       updates[P.requestEvents(r.id)] = null;
       updates[P.requestStaffEvents(r.id)] = null;
       updates[P.summary(r.id)] = null;
+      if (r.managerUid) {
+        updates[P.managerIndexEntry(r.managerUid, r.id)] = null;
+        managerUids.add(r.managerUid);
+      }
       counts.requests++;
       counts.other++;
     }
-    // Notifications du Gardien + notifications des conservateurs qui le concernent
+    // Notifications du Gardien + notifications des administrateurs qui le concernent
     updates[P.notificationsOf(uid)] = null;
     counts.notifications += Object.keys((await read<Record<string, unknown>>(deps.db, P.notificationsOf(uid))) ?? {}).length;
     for (const cur of await curatorUids(deps)) {
       const mine = (await read<Record<string, { subjectUid?: string }>>(deps.db, P.notificationsOf(cur))) ?? {};
       for (const [nid, n] of Object.entries(mine)) if (n.subjectUid === uid) { updates[P.notification(cur, nid)] = null; counts.notifications++; }
+    }
+    // Boîte de réception du Gardien (contient son adresse e-mail) + messages des responsables qui le concernent
+    updates[P.mailbox(uid)] = null;
+    counts.other += Object.keys((await read<Record<string, unknown>>(deps.db, P.mailbox(uid))) ?? {}).length;
+    const needles = [dep.accreditationId, memberDoc?.displayName].filter((x): x is string => !!x);
+    const mentions = (v: unknown) => needles.some((n) => JSON.stringify(v).includes(n));
+    for (const mgr of managerUids) {
+      const notifs = (await read<Record<string, unknown>>(deps.db, P.notificationsOf(mgr))) ?? {};
+      for (const [nid, n] of Object.entries(notifs)) if (mentions(n)) { updates[P.notification(mgr, nid)] = null; counts.notifications++; }
+      const mails = (await read<Record<string, unknown>>(deps.db, P.mailbox(mgr))) ?? {};
+      for (const [mid, m] of Object.entries(mails)) if (mentions(m)) { updates[P.mailMessage(mgr, mid)] = null; counts.other++; }
     }
     // Propositions : approuvées → anonymisées (copie publique) ; autres → supprimées
     const mineC = (await read<Record<string, ContributionDoc>>(deps.db, P.contributionsOf(uid))) ?? {};
@@ -161,7 +188,7 @@ async function cleanupExpired(deps: Deps, report: TickReport) {
     await multi(deps.db, updates);
     if (deps.ownership === "exclusive") await deps.auth.deleteUser(uid).catch(() => undefined);
 
-    // Journal minimal et NON identifiant (aucun uid, aucun nom) + notification aux conservateurs
+    // Journal minimal et NON identifiant (aucun uid, aucun nom) + notification aux administrateurs
     const curators = await curatorUids(deps);
     await notify(deps, toCurators(curators, { type: "retention_completed", dedupKey: `retention_completed:${dep.accreditationId}`, title: `Données effacées : ${dep.accreditationId}`, body: `La période de conservation (${RETENTION_OPTIONS[dep.retention].label}) est écoulée : les données personnelles de ${dep.accreditationId} ont été supprimées ; ses propositions approuvées ont été anonymisées.` , link: "/conservateur/membres" }));
     await write(deps.db, `${P.retentionLog}/${deps.db.ref(P.retentionLog).push().key}`, { at: deps.now(), retention: dep.retention, ownership: deps.ownership, counts });

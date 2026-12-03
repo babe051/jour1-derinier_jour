@@ -34,7 +34,7 @@ export function requirePermanent(p: Principal): void {
   if (p.isAnonymous) throw forbidden("Un compte permanent est requis : liez votre session à une adresse e-mail.");
 }
 export function requireCurator(p: Principal): void {
-  if (!isCurator(p)) throw forbidden("Réservé aux conservateurs.");
+  if (!isCurator(p)) throw forbidden("Réservé aux administrateurs.");
 }
 export function requireContributor(p: Principal): void {
   if (!isActiveContributor(p)) throw forbidden("Accès réservé aux Gardiens dont la mission est active.");

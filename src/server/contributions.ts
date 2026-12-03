@@ -131,7 +131,7 @@ export async function reviewContribution(
   if (to !== "under_review") {
     const labels: Record<string, string> = { changes_requested: "Modifications demandées", approved: "Proposition approuvée", rejected: "Proposition refusée" };
     const drafts: DraftWithSubject[] = [
-      { type: "contribution_decision", recipientUid: authorUid, dedupKey: `contribution_decision:${id}:${to}:${c.updatedAt}`, title: `${labels[to]} : ${c.title}`, body: reason ? `Commentaire du conservateur : ${reason}` : "Votre proposition a été approuvée ; elle pourra rejoindre le musée.", link: `/espace/contributions/${id}`, important: true },
+      { type: "contribution_decision", recipientUid: authorUid, dedupKey: `contribution_decision:${id}:${to}:${c.updatedAt}`, title: `${labels[to]} : ${c.title}`, body: reason ? `Commentaire du administrateur : ${reason}` : "Votre proposition a été approuvée ; elle pourra rejoindre le musée.", link: `/espace/contributions/${id}`, important: true },
     ];
     await notify(deps, drafts);
   }

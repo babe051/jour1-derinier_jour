@@ -83,7 +83,7 @@ export default function ContributionsPage() {
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [exporting, setExporting] = useState(false);
 
-  // Les brouillons ne sont pas visibles des conservateurs : ils ne concernent pas la modération.
+  // Les brouillons ne sont pas visibles des administrateurs : ils ne concernent pas la modération.
   const visible = useMemo(() => data.filter((c) => c.status !== "draft"), [data]);
   const counts = useMemo(() => {
     const c = {} as Record<ContributionStatus, number>;

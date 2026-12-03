@@ -31,7 +31,7 @@ export default function EspaceDashboard() {
   } else if (!progress.complete && nextStep) {
     cta = { text: `Prochaine étape du parcours d'accueil : « ${nextStep.title} ».`, href: "/espace/parcours", label: "Poursuivre le parcours" };
   } else if (contribs.status === "live" && contribs.data.some((c) => c.status === "changes_requested")) {
-    cta = { text: "Un conservateur demande des modifications sur l'une de vos propositions.", href: "/espace/contributions", label: "Voir mes contributions" };
+    cta = { text: "Un administrateur demande des modifications sur l'une de vos propositions.", href: "/espace/contributions", label: "Voir mes contributions" };
   } else if (contribs.status === "live" && total === 0) {
     cta = { text: "Aucune proposition pour l'instant : commencez par un brouillon.", href: "/espace/contributions/nouvelle", label: "Proposer une réussite" };
   } else {
@@ -115,7 +115,7 @@ export default function EspaceDashboard() {
               ) : d?.status === "scheduled" ? (
                 <p>
                   Départ programmé le <strong>{fmtDate(d.closureAt)}</strong>
-                  {d.initiatedBy === "staff" ? ", à l'initiative d'un conservateur" : ""}. Conservation des données : {RETENTION_OPTIONS[d.retention]?.label ?? d.retention}.
+                  {d.initiatedBy === "staff" ? ", à l'initiative d'un administrateur" : ""}. Conservation des données : {RETENTION_OPTIONS[d.retention]?.label ?? d.retention}.
                 </p>
               ) : d?.status === "executed" ? (
                 <p>Votre mission est terminée.</p>

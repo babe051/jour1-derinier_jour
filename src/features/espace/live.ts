@@ -68,4 +68,4 @@ export const HISTORY_LABEL: Record<string, string> = {
   executed: "Adhésion clôturée",
   erasure_requested: "Effacement immédiat demandé",
 };
-export const BY_LABEL: Record<string, string> = { self: "par vous", staff: "par un conservateur", system: "automatiquement" };
+export const BY_LABEL: Record<string, string> = { self: "par vous", staff: "par un administrateur", system: "automatiquement" };

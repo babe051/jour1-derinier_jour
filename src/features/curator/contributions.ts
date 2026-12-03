@@ -19,7 +19,7 @@ export function flattenContributions<T>(val: unknown): (T & { id: string; author
   return rows.sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
 }
 
-/** Abonnement temps réel aux propositions de tous les auteurs (conservateurs uniquement, selon les règles). */
+/** Abonnement temps réel aux propositions de tous les auteurs (administrateurs uniquement, selon les règles). */
 export function useAllContributions<T>(max = 200): { data: (T & { id: string; authorUid: string })[]; status: LiveStatus; error: string | null } {
   const [state, setState] = useState<{ raw: unknown; error: string | null; ok: boolean }>({ raw: null, error: null, ok: false });
   const [connected, setConnected] = useState(true);

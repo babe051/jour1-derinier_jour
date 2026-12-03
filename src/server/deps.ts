@@ -1,6 +1,7 @@
 import type { Database } from "firebase-admin/database";
 import type { Auth } from "firebase-admin/auth";
 import { P } from "@/domain/paths";
+import { sanitizeOffset } from "@/domain/clock";
 import { DEFAULT_CLOSURE_WINDOW, DEMO_CLOSURE_WINDOW, type ClosureWindow } from "@/domain/retention";
 import { adminAuth, adminDb } from "./admin";
 
@@ -13,6 +14,8 @@ export interface Deps {
   now: () => number;
   ownership: Ownership;
   closureWindow: ClosureWindow;
+  /** Vérifications ciblées (scripts) : limite le worker aux départs de ces uid. Jamais renseigné par les routes HTTP. */
+  onlyUids?: string[];
   /** Réservé aux tests : simule une panne d'activation. */
   faults?: { provisioning?: (requestId: string) => void };
 }
@@ -26,10 +29,14 @@ export function demoClockEnabled(): boolean {
   return process.env.GDF_DEMO_MODE === "true" && isEmulator();
 }
 
+/** Décalage d'horloge simulé (démonstration), écrit uniquement par le serveur : gdf/system/clockOffsetMs. */
+export async function readClockOffset(db: Database): Promise<number> {
+  return sanitizeOffset((await db.ref(P.system("clockOffsetMs")).get()).val());
+}
+
 export async function getDeps(): Promise<Deps> {
   const db = adminDb();
-  let offset = 0;
-  if (demoClockEnabled()) offset = Number((await db.ref(P.system("clock")).get()).val()?.offsetMs ?? 0) || 0;
+  const offset = await readClockOffset(db);
   return {
     db,
     auth: adminAuth(),

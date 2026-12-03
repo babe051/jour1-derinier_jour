@@ -103,7 +103,15 @@ function Center() {
                   </div>
                   <p className="hint">
                     Distribution : dans le portail, délivrée.{" "}
-                    {email ? `E-mail : ${email.status}.` : "L'envoi par e-mail n'est pas configuré."}
+                    {email ? (
+                      <>
+                        {email.status === "smtp" ? "E-mail : envoyé à votre adresse et copié dans votre " : email.status === "queued" ? "E-mail : envoi en cours, copie dans votre " : "E-mail : copie dans votre "}
+                        <Link href="/messagerie">boîte de réception intégrée</Link>
+                        {email.status === "inbox" ? " (aucun envoi vers une messagerie externe n'est configuré)." : "."}
+                      </>
+                    ) : (
+                      "Cette notification n'est pas envoyée par e-mail."
+                    )}
                   </p>
                 </li>
               );

@@ -124,12 +124,12 @@ export const STATUS_LABEL: Record<RequestStatus, string> = {
 export function currentResponsible(s: RequestStatus): string {
   switch (s) {
     case "submitted":
-      return "Équipe des conservateurs (en attente de prise en charge)";
+      return "Équipe des administrateurs (en attente de prise en charge)";
     case "under_review":
     case "pending_decision":
-      return "Conservateur référent";
+      return "Administrateur référent";
     case "paused":
-      return "Vous (ou l'équipe des conservateurs si aucune information n'est demandée)";
+      return "Vous (ou l'équipe des administrateurs si aucune information n'est demandée)";
     case "approved":
     case "provisioning":
     case "provisioning_failed":
@@ -144,15 +144,15 @@ export function currentResponsible(s: RequestStatus): string {
 export function nextExpectedAction(s: RequestStatus, hasOpenClarification: boolean): string {
   switch (s) {
     case "submitted":
-      return "Un conservateur va prendre votre dossier en charge.";
+      return "Un administrateur va prendre votre dossier en charge.";
     case "under_review":
-      return "Le conservateur examine votre motivation.";
+      return "L'administrateur examine votre motivation.";
     case "pending_decision":
       return "Votre dossier est examiné ; une décision sera rendue prochainement.";
     case "paused":
       return hasOpenClarification
         ? "Répondez à la demande d'informations ci-dessous pour relancer l'examen."
-        : "Le dossier est suspendu ; le conservateur le reprendra dès que possible.";
+        : "Le dossier est suspendu ; l'administrateur le reprendra dès que possible.";
     case "approved":
     case "provisioning":
       return "Votre espace Gardien est en cours de création.";
@@ -168,7 +168,7 @@ export function nextExpectedAction(s: RequestStatus, hasOpenClarification: boole
 /** Étapes affichées sur la frise (accessible). */
 export const TIMELINE_STAGES = [
   { key: "sent", label: "Envoyée", description: "Votre demande est enregistrée." },
-  { key: "in_progress", label: "En cours", description: "Un conservateur examine votre dossier." },
+  { key: "in_progress", label: "En cours", description: "Un administrateur examine votre dossier." },
   { key: "validated", label: "Validée", description: "Votre espace Gardien est activé." },
 ] as const;
 

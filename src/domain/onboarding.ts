@@ -34,7 +34,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     summary: "Un titre clair, une année, une description sourcée.",
     body: [
       "Une bonne proposition tient en quelques phrases : qui, quoi, quand, avec quel effet.",
-      "Citez vos sources (article, rapport, communiqué). Les conservateurs vérifient chaque lien avant publication.",
+      "Citez vos sources (article, rapport, communiqué). Les administrateurs vérifient chaque lien avant publication.",
     ],
   },
   {
@@ -49,7 +49,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
   {
     key: "qualite",
     title: "Qualité et modération",
-    summary: "Chaque proposition est relue par un conservateur.",
+    summary: "Chaque proposition est relue par un administrateur.",
     body: [
       "Parcours d'une proposition : brouillon, soumise, en examen, puis approuvée, refusée ou « modifications demandées ».",
       "Un refus est toujours motivé. Une approbation ne publie pas automatiquement : l'intégration au musée 3D est décidée par l'équipe.",

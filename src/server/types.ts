@@ -11,6 +11,9 @@ export interface RequestDoc {
   collection: string;
   area: ContributionCategory;
   motivation: string;
+  /** Responsable nommé par le demandeur (absent pour les demandes antérieures). */
+  managerEmail?: string;
+  managerUid?: string;
   status: RequestStatus;
   assigneeUid?: string;
   pause?: { reason: string; kind: "clarification" | "hold"; at: number };

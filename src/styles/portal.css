@@ -20,6 +20,8 @@ h3.sub { font-size: var(--fs-h3); margin: 1.4rem 0 0.5rem; }
 
 /* ── En-tête du portail ── */
 .gh { position: sticky; top: 0; z-index: 100; background: rgba(11, 11, 15, 0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+/* Zoom 200 % / petits écrans : l'en-tête, qui passe sur plusieurs lignes, ne reste pas collé et ne mange pas le tiers de la fenêtre. */
+@media (max-width: 700px), (max-height: 600px) { .gh { position: relative; } }
 .gh__bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: var(--header-h); width: min(1480px, 100% - 2 * var(--gutter)); margin-inline: auto; flex-wrap: wrap; }
 .gh__brand { display: inline-flex; align-items: center; gap: 0.9rem; text-decoration: none; color: var(--ivory); min-height: 44px; }
 .gh__mono { font-family: var(--font-serif); font-size: 1.45rem; line-height: 1; }
@@ -74,7 +76,7 @@ h3.sub { font-size: var(--fs-h3); margin: 1.4rem 0 0.5rem; }
 .input:hover, .textarea:hover, .select:hover { border-color: var(--ivory); }
 .input[aria-invalid="true"], .textarea[aria-invalid="true"], .select[aria-invalid="true"] { border-color: #e0a0a0; border-width: 2px; }
 .error-text { color: #f3b4b4; font-weight: 600; font-size: 0.92rem; display: flex; gap: 0.4rem; align-items: flex-start; }
-.error-text::before { content: "⚠"; }
+.error-text::before { content: "⚠" / ""; }
 .form { display: grid; gap: 1.4rem; max-width: 640px; }
 fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem 1.1rem; margin: 0; min-width: 0; }
 legend { padding: 0 0.4rem; }
@@ -115,7 +117,7 @@ legend { padding: 0 0.4rem; }
 @media (max-width: 640px) { .history li { grid-template-columns: 1fr; } }
 
 /* ── Tableaux ── */
-.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+.table-wrap { position: relative; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
 table.data { width: 100%; border-collapse: collapse; min-width: 640px; }
 table.data caption { text-align: left; padding: 0.8rem 1rem; color: var(--text-dim); caption-side: top; }
 table.data th, table.data td { text-align: left; padding: 0.75rem 1rem; border-top: 1px solid var(--line); vertical-align: top; }
@@ -190,3 +192,19 @@ a.link:hover { color: var(--brass-300); }
 .voice__toggle { background: var(--night-850); }
 .voice__panel { width: min(340px, 100%); display: grid; gap: 0.8rem; padding: 1rem; background: var(--night-850); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: 0 18px 40px -18px rgba(0,0,0,.8); }
 .voice__panel input[type="range"] { width: 100%; accent-color: var(--brass-300); min-height: 32px; }
+
+/* ── Messagerie intégrée ── */
+.mail-layout { display: grid; gap: 1.2rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .mail-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: start; } }
+.mail-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.mail-item { display: grid; gap: 0.15rem; width: 100%; text-align: left; padding: 0.8rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: inherit; cursor: pointer; font: inherit; }
+.mail-item[data-read="false"] { border-left: 4px solid var(--brass-300); background: var(--surface-2); }
+.mail-item[aria-current="true"] { outline: 2px solid var(--brass-300); outline-offset: 1px; }
+.mail-item__subject { font-weight: 700; }
+.mail-item__meta { font-size: 0.85rem; color: var(--text-dim); }
+.mail-view { padding: 1.2rem 1.4rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.mail-view dl { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.8rem; margin: 0 0 1rem; font-size: 0.95rem; }
+.mail-view dt { color: var(--text-dim); }
+.mail-view dd { margin: 0; overflow-wrap: anywhere; }
+.mail-body { white-space: pre-wrap; font-family: var(--font-sans); line-height: 1.6; margin: 0; overflow-wrap: anywhere; }
+.export-data { margin-top: 1rem; display: grid; gap: 0.4rem; justify-items: start; }

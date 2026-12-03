@@ -6,8 +6,10 @@ import { CONTRIBUTOR_PERMISSIONS, type Principal } from "@/domain/roles";
 import type { DecisionInput, SubmitRequestInput } from "@/domain/validation";
 import { requireCurator, requirePermanent } from "./auth";
 import type { Deps } from "./deps";
-import { conflict, forbidden, notFound } from "./errors";
+import { badRequest, conflict, forbidden, notFound } from "./errors";
 import { curatorUids, notify, toCurators, type DraftWithSubject } from "./notify";
+import { managerActivationCopy } from "@/domain/manager";
+import { lookupUidByEmail, managerUidsForRequest, syncManager } from "./recipients";
 import { createIfAbsent, multi, read, tx, write } from "./rt";
 import type { MembershipDoc, RequestDoc } from "./types";
 
@@ -36,6 +38,8 @@ export async function submitRequest(deps: Deps, p: Principal, input: SubmitReque
   const member = await read<MembershipDoc>(deps.db, P.membership(p.uid));
   if (member) throw conflict(member.status === "active" ? "Vous êtes déjà Gardien du Futur." : "Votre adhésion précédente est clôturée ; ses données sont en cours de conservation limitée.");
 
+  const managerUid = await lookupUidByEmail(deps, input.managerEmail);
+  if (managerUid === p.uid) throw badRequest("Vous ne pouvez pas être votre propre responsable : indiquez l'adresse d'une autre personne.");
   const id = deps.db.ref(P.requestsAll).push().key!;
   const now = deps.now();
   const doc: RequestDoc = {
@@ -45,6 +49,8 @@ export async function submitRequest(deps: Deps, p: Principal, input: SubmitReque
     collection: input.collection,
     area: input.area,
     motivation: input.motivation,
+    managerEmail: input.managerEmail,
+    ...(managerUid ? { managerUid } : {}),
     status: "submitted",
     version: 1,
     createdAt: now,
@@ -61,6 +67,7 @@ export async function submitRequest(deps: Deps, p: Principal, input: SubmitReque
     await deps.db.ref(P.request(id)).remove();
     throw e;
   }
+  if (managerUid) await syncManager(deps, id);
   await logEvent(deps, id, { from: null, to: "submitted", actor: "applicant", actorUid: p.uid, note: "Demande envoyée" });
   const curators = await curatorUids(deps);
   await notify(deps, [
@@ -115,7 +122,7 @@ export async function decideRequest(deps: Deps, p: Principal, requestId: string,
   const to_ = r.applicantUid;
   switch (input.action) {
     case "start_review":
-      drafts.push({ type: "review_started", recipientUid: to_, dedupKey: `review_started:${requestId}:${v}`, title: "Votre dossier est examiné", body: "Un conservateur a pris votre demande en charge.", link });
+      drafts.push({ type: "review_started", recipientUid: to_, dedupKey: `review_started:${requestId}:${v}`, title: "Votre dossier est examiné", body: "Un administrateur a pris votre demande en charge.", link });
       break;
     case "pause":
       drafts.push({ type: "request_paused", recipientUid: to_, dedupKey: `request_paused:${requestId}:${v}`, title: "Votre demande est en pause", body: `Motif : ${input.reason}`, link, important: true });
@@ -156,7 +163,7 @@ export async function decideRequest(deps: Deps, p: Principal, requestId: string,
   return { status: to };
 }
 
-/** L'applicant répond à une demande d'informations : la demande reste en pause jusqu'à la reprise par le conservateur. */
+/** L'applicant répond à une demande d'informations : la demande reste en pause jusqu'à la reprise par l'administrateur. */
 export async function respondToClarification(deps: Deps, p: Principal, requestId: string, response: string): Promise<void> {
   requirePermanent(p);
   const now = deps.now();
@@ -213,6 +220,8 @@ export async function provisionMembership(deps: Deps, requestId: string): Promis
     }
     const curators = await curatorUids(deps);
     const recipients = r.assigneeUid ? [r.assigneeUid] : curators;
+    // Le responsable est re-résolu ici : son compte a pu être créé après le dépôt de la demande.
+    const managers = await managerUidsForRequest(deps, requestId);
     await createIfAbsent(deps.db, P.summary(requestId), {
       requestId,
       uid: r.applicantUid,
@@ -224,13 +233,15 @@ export async function provisionMembership(deps: Deps, requestId: string): Promis
       activatedAt: existing?.activatedAt ?? now,
       nextSteps: ["Ouvrez votre passeport de Gardien.", "Suivez le parcours d'accueil en 7 étapes.", "Créez votre première proposition pour le musée."],
       onboardingPath: "/espace/parcours",
-      deliveredTo: [r.applicantUid, ...recipients],
+      managerEmail: r.managerEmail,
+      deliveredTo: [r.applicantUid, ...recipients, ...managers],
     });
     const summaryBody = `Identifiant ${accId} · rôle Gardien du Futur · ${permissions.length} permissions · collection ${r.collection}.`;
     await notify(deps, [
       { type: "contributor_activated", recipientUid: r.applicantUid, dedupKey: `contributor_activated:${requestId}`, title: "Bienvenue, Gardien du Futur", body: "Votre espace Gardien est actif. Découvrez votre passeport et suivez le parcours d'accueil.", link: "/espace", important: true },
       { type: "activation_summary", recipientUid: r.applicantUid, dedupKey: `activation_summary:${requestId}`, title: "Récapitulatif d'activation", body: summaryBody, link: "/espace/activation" },
       ...toCurators(recipients, { type: "activation_summary", dedupKey: `activation_summary:${requestId}`, title: `Activation : ${r.displayName}`, body: summaryBody, link: `/conservateur/demandes/${requestId}` }, r.applicantUid),
+      ...managers.map((uid) => ({ ...managerActivationCopy({ requestId, displayName: r.displayName, accreditationId: accId, collection: r.collection, permissionCount: permissions.length }), recipientUid: uid, subjectUid: r.applicantUid })),
     ]);
     let activated = false;
     await tx<RequestDoc>(deps.db, P.request(requestId), (cur) => {

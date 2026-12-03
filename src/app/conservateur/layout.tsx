@@ -11,14 +11,14 @@ const TABS = [
   { href: "/conservateur/membres", label: "Membres & départs", match: (p: string) => p.startsWith("/conservateur/membres") },
 ];
 
-export default function ConservateurLayout({ children }: { children: ReactNode }) {
+export default function AdministrateurLayout({ children }: { children: ReactNode }) {
   const path = (usePathname() ?? "").replace(/\/$/, "") || "/";
   return (
     <Guard need="staff">
       <div className="page">
         <div className="container page-top">
-          <p className="eyebrow">Espace des conservateurs</p>
-          <nav className="subnav" aria-label="Espace des conservateurs" style={{ marginTop: "0.8rem" }}>
+          <p className="eyebrow">Espace des administrateurs</p>
+          <nav className="subnav" aria-label="Espace des administrateurs" style={{ marginTop: "0.8rem" }}>
             <ul>
               {TABS.map((t) => (
                 <li key={t.href}>

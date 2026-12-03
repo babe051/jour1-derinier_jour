@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { RETENTION_KEYS, RETENTION_OPTIONS, type RetentionKey } from "@/domain/retention";
 import { DEMO_COLLECTIONS } from "@/domain/collections";
 import { Dialog } from "@/components/ui/Dialog";
@@ -8,7 +8,6 @@ import { Field, LiveBadge } from "@/components/ui/Field";
 import { Chip } from "@/components/ui/Status";
 import { fmtDate, ms, useLiveQuery } from "@/hooks/useLive";
 import { ApiError, api } from "@/lib/api";
-import { DEMO_MODE } from "@/lib/config";
 import { P } from "@/domain/paths";
 import type { DepartureDoc, MembershipDoc } from "@/server/types";
 
@@ -33,10 +32,10 @@ const collectionTitle = (slug: string) => DEMO_COLLECTIONS.find((c) => c.slug ==
 const DEP_LABEL: Record<DepartureDoc["status"], string> = { scheduled: "Clôture programmée", canceled: "Clôture annulée", executed: "Clôture exécutée" };
 const DAY = 86_400_000;
 const ADVANCES = [
-  { label: "+1 jour", ms: 1 * DAY },
-  { label: "+8 jours", ms: 8 * DAY },
-  { label: "+31 jours", ms: 31 * DAY },
-  { label: "+91 jours", ms: 91 * DAY },
+  { label: "+1 jour", days: 1 },
+  { label: "+7 jours", days: 7 },
+  { label: "+30 jours", days: 30 },
+  { label: "+91 jours", days: 91 },
 ];
 
 function toLocalInput(d: Date): string {
@@ -119,7 +118,7 @@ export default function MembersPage() {
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   const [demoBusy, setDemoBusy] = useState(false);
-  const [demoResult, setDemoResult] = useState<{ offsetMs: number; report: TickReport } | null>(null);
+  const [demoResult, setDemoResult] = useState<{ offsetMs: number; virtualNow: number; report?: TickReport } | null>(null);
   const [demoError, setDemoError] = useState<string | null>(null);
 
   async function schedule(m: Mem, v: { closureAt: number; retention: RetentionKey; reason: string }) {
@@ -148,17 +147,23 @@ export default function MembersPage() {
       setBusy(false);
     }
   }
-  async function advance(body: { advanceMs: number; reset?: boolean }) {
+  async function clock(body: { action: "advance"; days: number } | { action: "reset" } | { action: "tick" } | { action: "status" }) {
     setDemoBusy(true);
     setDemoError(null);
     try {
-      setDemoResult(await api<{ offsetMs: number; report: TickReport }>("/demo/advance", { body }));
+      const r = await api<{ offsetMs: number; virtualNow: number; report?: TickReport }>("/admin/time", { body });
+      setDemoResult((prev) => ({ ...r, report: r.report ?? (body.action === "tick" ? undefined : prev?.report) }));
     } catch (e) {
       setDemoError(e instanceof ApiError ? e.message : "Erreur inattendue.");
     } finally {
       setDemoBusy(false);
     }
   }
+  useEffect(() => {
+    api<{ offsetMs: number; virtualNow: number }>("/admin/time", { body: { action: "status" } })
+      .then((r) => setDemoResult((prev) => prev ?? r))
+      .catch((e) => setDemoError(e instanceof ApiError ? e.message : "Erreur inattendue."));
+  }, []);
 
   return (
     <>
@@ -235,7 +240,7 @@ export default function MembersPage() {
                                 Conservation : {RETENTION_OPTIONS[d.retention]?.label ?? d.retention}
                                 {d.retentionUntil ? ` (jusqu'au ${fmtDate(d.retentionUntil, { dateStyle: "medium" })})` : ""}
                                 <br />
-                                Initiée par {d.initiatedBy === "staff" ? "un conservateur" : "le membre"}
+                                Initiée par {d.initiatedBy === "staff" ? "un administrateur" : "le membre"}
                               </p>
                             </>
                           ) : (
@@ -267,49 +272,51 @@ export default function MembersPage() {
         )}
       </section>
 
-      {DEMO_MODE ? (
-        <section className="panel stack" aria-labelledby="demo" style={{ marginTop: "2rem" }}>
-          <h2 id="demo" className="sub" style={{ marginTop: 0 }}>
-            Rappels et traitements planifiés
-          </h2>
-          <p>
-            <Chip tone="pause">Démonstration accélérée — émulateur uniquement</Chip>
-          </p>
-          <p className="small muted">
-            Avance l&apos;horloge de l&apos;application puis exécute immédiatement les traitements réels : rappels avant clôture, clôtures arrivées à échéance, effacements à l&apos;issue de la conservation et relance des activations.
-          </p>
-          <div className="row">
-            {ADVANCES.map((a) => (
-              <button key={a.ms} type="button" className="btn btn--sm btn--ghost" disabled={demoBusy} onClick={() => void advance({ advanceMs: a.ms })}>
-                Avancer l&apos;horloge de {a.label}
-              </button>
-            ))}
-            <button type="button" className="btn btn--sm btn--danger" disabled={demoBusy} onClick={() => void advance({ advanceMs: 0, reset: true })}>
-              Réinitialiser
+      <section className="panel stack" aria-labelledby="demo" style={{ marginTop: "2rem" }}>
+        <h2 id="demo" className="sub" style={{ marginTop: 0 }}>
+          Temps de démonstration (simulé)
+        </h2>
+        <p>
+          <Chip tone="pause">Temps SIMULÉ pour la démonstration — réservé aux conservateurs</Chip>
+        </p>
+        <p className="small muted">
+          Cette horloge est simulée : elle décale l&apos;heure utilisée par l&apos;application (rappels avant clôture, clôtures, effacements après conservation) sans modifier l&apos;heure réelle. Chaque avance est consignée (identifiant du conservateur et date réelle). Pensez à réinitialiser après la démonstration.
+        </p>
+        <p role="status">
+          Heure virtuelle : <strong>{demoResult ? fmtDate(demoResult.virtualNow, { dateStyle: "full", timeStyle: "short" }) : "…"}</strong>
+          {demoResult ? (demoResult.offsetMs > 0 ? ` (simulée, +${Math.round((demoResult.offsetMs / DAY) * 100) / 100} jour(s) par rapport à l'heure réelle)` : " (heure réelle, aucun décalage)") : ""}
+        </p>
+        <div className="row">
+          {ADVANCES.map((a) => (
+            <button key={a.days} type="button" className="btn btn--sm btn--ghost" disabled={demoBusy} onClick={() => void clock({ action: "advance", days: a.days })}>
+              {a.label}
             </button>
+          ))}
+          <button type="button" className="btn btn--sm btn--primary" disabled={demoBusy} onClick={() => void clock({ action: "tick" })}>
+            Lancer le worker maintenant
+          </button>
+          <button type="button" className="btn btn--sm btn--danger" disabled={demoBusy} onClick={() => void clock({ action: "reset" })}>
+            Réinitialiser
+          </button>
+        </div>
+        {demoError ? (
+          <p className="notice notice--error" role="alert">
+            {demoError}
+          </p>
+        ) : null}
+        {demoResult?.report ? (
+          <div role="status" className="stack">
+            <p className="small">Dernier passage du worker{demoResult.report.skipped ? " : un traitement était déjà en cours, relancez dans un instant." : " :"}</p>
+            <ul>
+              <li>Clôtures exécutées : {demoResult.report.closures}</li>
+              <li>Rappels envoyés : {demoResult.report.remindersSent}</li>
+              <li>Effacements réalisés : {demoResult.report.cleanups}</li>
+              <li>Activations traitées : {demoResult.report.provisioned}</li>
+            </ul>
+            {demoResult.report.errors.length ? <p className="notice notice--error">Erreurs : {demoResult.report.errors.join(" ; ")}</p> : null}
           </div>
-          {demoError ? (
-            <p className="notice notice--error" role="alert">
-              {demoError}
-            </p>
-          ) : null}
-          {demoResult ? (
-            <div role="status" className="stack">
-              <p className="small">
-                Décalage actuel de l&apos;horloge : {Math.round((demoResult.offsetMs / DAY) * 10) / 10} jour(s).
-                {demoResult.report.skipped ? " Un traitement était déjà en cours : relancez dans un instant." : ""}
-              </p>
-              <ul>
-                <li>Clôtures exécutées : {demoResult.report.closures}</li>
-                <li>Rappels envoyés : {demoResult.report.remindersSent}</li>
-                <li>Effacements réalisés : {demoResult.report.cleanups}</li>
-                <li>Activations traitées : {demoResult.report.provisioned}</li>
-              </ul>
-              {demoResult.report.errors.length ? <p className="notice notice--error">Erreurs : {demoResult.report.errors.join(" ; ")}</p> : null}
-            </div>
-          ) : null}
-        </section>
-      ) : null}
+        ) : null}
+      </section>
 
       <section aria-labelledby="journal" style={{ marginTop: "2rem" }}>
         <h2 id="journal" className="section" style={{ marginTop: 0 }}>

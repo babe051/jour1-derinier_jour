@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CONTRIBUTION_CATEGORIES, CONTRIBUTION_KINDS, MUSEUM_YEAR_MAX, MUSEUM_YEAR_MIN } from "./contribution";
 import { RETENTION_KEYS } from "./retention";
+import { isPlausibleEmail, normalizeEmail } from "./manager";
 
 const clean = (max: number, min = 1) =>
   z
@@ -10,11 +11,17 @@ const clean = (max: number, min = 1) =>
 
 const COLLECTION_SLUG = z.string().regex(/^[a-z0-9-]{2,40}$/);
 
+export const managerEmailSchema = z
+  .string({ error: "Indiquez l'adresse e-mail de votre responsable." })
+  .transform(normalizeEmail)
+  .refine(isPlausibleEmail, "Adresse e-mail de responsable invalide.");
+
 export const submitRequestSchema = z.object({
   displayName: clean(60, 2),
   collection: COLLECTION_SLUG,
   area: z.enum(CONTRIBUTION_CATEGORIES),
   motivation: clean(1500, 30),
+  managerEmail: managerEmailSchema,
 });
 export type SubmitRequestInput = z.infer<typeof submitRequestSchema>;
 

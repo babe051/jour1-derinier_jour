@@ -148,3 +148,29 @@ describe("notifications, parcours, identifiants", () => {
     expect(accreditationIdFrom(new Uint8Array([1, 2, 3, 4, 5, 6]))).toMatch(/^GDF-2046-[A-Z2-9]{6}$/);
   });
 });
+
+import { advanceOffset, MAX_ADVANCE_MS, MAX_CLOCK_OFFSET_MS, sanitizeOffset, virtualNow } from "@/domain/clock";
+
+describe("horloge virtuelle de démonstration", () => {
+  it("assainit les décalages douteux", () => {
+    expect(sanitizeOffset(undefined)).toBe(0);
+    expect(sanitizeOffset(-5)).toBe(0);
+    expect(sanitizeOffset("abc")).toBe(0);
+    expect(sanitizeOffset(NaN)).toBe(0);
+    expect(sanitizeOffset(10 * MAX_CLOCK_OFFSET_MS)).toBe(MAX_CLOCK_OFFSET_MS);
+  });
+  it("ajoute le décalage à l'heure réelle et plafonne les avances", () => {
+    expect(virtualNow(1000, 500)).toBe(1500);
+    expect(advanceOffset(0, 7 * DAY_MS)).toBe(7 * DAY_MS);
+    expect(advanceOffset(7 * DAY_MS, 30 * DAY_MS)).toBe(37 * DAY_MS);
+    expect(advanceOffset(5, -1)).toBe(5);
+    expect(advanceOffset(0, 10 * MAX_ADVANCE_MS)).toBe(MAX_ADVANCE_MS);
+  });
+  it("calcule les rappels dus selon l'horloge simulée", () => {
+    const closure = 100 * DAY_MS;
+    expect(dueReminders(closure, closure - 8 * DAY_MS)).toEqual([]);
+    expect(dueReminders(closure, closure - 6 * DAY_MS)).toEqual(["d7"]);
+    expect(dueReminders(closure, closure - 12 * 3_600_000)).toEqual(["d7", "d1"]);
+    expect(dueReminders(closure, closure)).toEqual([]);
+  });
+});

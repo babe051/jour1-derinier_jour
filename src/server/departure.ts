@@ -5,6 +5,8 @@ import { requireCurator, requirePermission } from "./auth";
 import type { Deps } from "./deps";
 import { badRequest, conflict, forbidden, notFound } from "./errors";
 import { curatorUids, notify, toCurators } from "./notify";
+import { managerDepartureScheduledCopy } from "@/domain/manager";
+import { managerUidsForRequest } from "./recipients";
 import { read, tx } from "./rt";
 import type { DepartureDoc, MembershipDoc } from "./types";
 
@@ -35,17 +37,19 @@ async function schedule(deps: Deps, uid: string, by: "self" | "staff", closureAt
   const curators = await curatorUids(deps);
   const when = fmt(closureAt);
   const retentionLabel = RETENTION_OPTIONS[retention].label;
+  const managers = await managerUidsForRequest(deps, m.requestId);
   await notify(deps, [
     {
       type: "departure_scheduled",
       recipientUid: uid,
       dedupKey: `departure_scheduled:${closureAt}`,
-      title: by === "self" ? "Fin de mission programmée" : "Fin de votre mission programmée par un conservateur",
+      title: by === "self" ? "Fin de mission programmée" : "Fin de votre mission programmée par un administrateur",
       body: `Clôture le ${when}. Conservation des données : ${retentionLabel}.${reason && by === "staff" ? ` Motif : ${reason}` : ""} Vous pouvez annuler avant cette date.`,
       link: "/espace/depart",
       important: true,
     },
-    ...toCurators(curators, { type: "departure_scheduled", dedupKey: `departure_scheduled:${uid}:${closureAt}`, title: `Départ programmé : ${m.accreditationId}`, body: `${m.displayName} : clôture le ${when} (${retentionLabel})${by === "staff" ? ", initiée par un conservateur" : ""}.`, link: "/conservateur/membres" }, uid),
+    ...toCurators(curators, { type: "departure_scheduled", dedupKey: `departure_scheduled:${uid}:${closureAt}`, title: `Départ programmé : ${m.accreditationId}`, body: `${m.displayName} : clôture le ${when} (${retentionLabel})${by === "staff" ? ", initiée par un administrateur" : ""}.`, link: "/conservateur/membres" }, uid),
+    ...managers.map((recipientUid) => ({ ...managerDepartureScheduledCopy({ uid, displayName: m.displayName, closureLabel: when, retentionLabel, closureAt }), recipientUid, subjectUid: uid })),
   ]);
 }
 
@@ -56,11 +60,11 @@ export async function scheduleOwnDeparture(deps: Deps, p: Principal, closureAt: 
 
 export async function scheduleStaffDeparture(deps: Deps, p: Principal, targetUid: string, closureAt: number, retention: RetentionKey, reason: string): Promise<void> {
   requireCurator(p);
-  if (targetUid === p.uid) throw forbidden("Un conservateur ne peut pas se clôturer lui-même par cette voie.");
+  if (targetUid === p.uid) throw forbidden("Un administrateur ne peut pas se clôturer lui-même par cette voie.");
   await schedule(deps, targetUid, "staff", closureAt, retention, reason);
 }
 
-/** Annulation possible avant l'exécution : par le Gardien lui-même ou par un conservateur. */
+/** Annulation possible avant l'exécution : par le Gardien lui-même ou par un administrateur. */
 export async function cancelDeparture(deps: Deps, p: Principal, targetUid: string = p.uid): Promise<void> {
   if (targetUid !== p.uid) requireCurator(p);
   else requirePermission(p, "membership:schedule_departure");

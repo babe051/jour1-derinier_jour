@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 const STEPS = [
   { title: "Demande", text: "Vous présentez votre motivation, la collection qui vous attire et votre domaine de contribution." },
-  { title: "Examen", text: "Un conservateur prend votre dossier en charge. Il peut vous poser une question ou mettre l'examen en pause, toujours avec un motif." },
+  { title: "Examen", text: "Un administrateur prend votre dossier en charge. Il peut vous poser une question ou mettre l'examen en pause, toujours avec un motif." },
   { title: "Activation", text: "Une fois la demande validée, votre espace Gardien est créé et votre passeport vous est remis." },
   { title: "Parcours", text: "Un parcours d'accueil en quelques étapes vous prépare à proposer vos premières réussites au musée." },
 ];
@@ -46,7 +46,7 @@ export default function HomePage() {
             <ul className="stack muted">
               <li>Proposer une réussite, une découverte ou une innovation, avec ses sources.</li>
               <li>Décrire des scénarios imaginés, clairement distingués des faits documentés.</li>
-              <li>Faire examiner chaque proposition par les conservateurs avant publication.</li>
+              <li>Faire examiner chaque proposition par les administrateurs avant publication.</li>
               <li>Suivre l&rsquo;état de vos demandes et propositions en temps réel.</li>
             </ul>
           </div>

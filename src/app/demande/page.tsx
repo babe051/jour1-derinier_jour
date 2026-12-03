@@ -11,10 +11,11 @@ import { P } from "@/domain/paths";
 import { isOpenStatus, type RequestStatus } from "@/domain/accreditation";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useAnnounce } from "@/features/shared/Announcer";
+import { isPlausibleEmail, normalizeEmail } from "@/domain/manager";
 import { useLiveDoc } from "@/hooks/useLive";
 import { ApiError, api } from "@/lib/api";
 
-type FieldName = "displayName" | "collection" | "area" | "motivation";
+type FieldName = "displayName" | "collection" | "area" | "motivation" | "managerEmail";
 const MOTIVATION_MIN = 30;
 const MOTIVATION_MAX = 1500;
 
@@ -34,6 +35,7 @@ function ApplicationForm() {
   const [collectionSlug, setCollectionSlug] = useState("");
   const [area, setArea] = useState("");
   const [motivation, setMotivation] = useState("");
+  const [managerEmail, setManagerEmail] = useState("");
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [duplicate, setDuplicate] = useState(false);
@@ -44,6 +46,7 @@ function ApplicationForm() {
     collection: useRef<HTMLSelectElement>(null),
     area: useRef<HTMLSelectElement>(null),
     motivation: useRef<HTMLTextAreaElement>(null),
+    managerEmail: useRef<HTMLInputElement>(null),
   };
   const focusNext = useRef<FieldName | null>(null);
   useEffect(() => {
@@ -66,10 +69,13 @@ function ApplicationForm() {
     if (!(CONTRIBUTION_CATEGORIES as readonly string[]).includes(area)) errs.area = "Choisissez un domaine de contribution.";
     if (text.length < MOTIVATION_MIN) errs.motivation = `Votre motivation doit comporter au moins ${MOTIVATION_MIN} caractères (actuellement ${text.length}).`;
     else if (text.length > MOTIVATION_MAX) errs.motivation = `Votre motivation ne doit pas dépasser ${MOTIVATION_MAX} caractères.`;
+    const mail = normalizeEmail(managerEmail);
+    if (!mail) errs.managerEmail = "Indiquez l'adresse e-mail de votre responsable.";
+    else if (!isPlausibleEmail(mail)) errs.managerEmail = "Cette adresse e-mail n'est pas valide (exemple : prenom.nom@entreprise.fr).";
     setErrors(errs);
     setFormError(null);
     setDuplicate(false);
-    const first = (["displayName", "collection", "area", "motivation"] as const).find((k) => errs[k]);
+    const first = (["displayName", "collection", "area", "motivation", "managerEmail"] as const).find((k) => errs[k]);
     if (first) {
       focusNext.current = first;
       announce("Le formulaire contient des erreurs : corrigez les champs signalés.", true);
@@ -77,7 +83,7 @@ function ApplicationForm() {
     }
     setBusy(true);
     try {
-      await api("/requests", { body: { displayName: name, collection: collectionSlug, area, motivation: text } });
+      await api("/requests", { body: { displayName: name, collection: collectionSlug, area, motivation: text, managerEmail: mail } });
       router.push("/demande/suivi");
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
@@ -142,7 +148,7 @@ function ApplicationForm() {
               )}
             </div>
             <form className="form" onSubmit={onSubmit} noValidate>
-              <Field label="Nom d'affichage" hint="2 à 60 caractères. Visible des conservateurs et sur votre passeport." error={errors.displayName}>
+              <Field label="Nom d'affichage" hint="2 à 60 caractères. Visible des administrateurs et sur votre passeport." error={errors.displayName}>
                 {(p) => <input {...p} ref={refs.displayName} className="input" type="text" autoComplete="nickname" maxLength={60} value={displayName} onChange={(e) => setDisplayName(e.target.value)} aria-required />}
               </Field>
               <Field label="Collection visée" hint="La salle du musée à laquelle vous souhaitez contribuer." error={errors.collection}>
@@ -173,8 +179,11 @@ function ApplicationForm() {
                   </>
                 )}
               </Field>
+              <Field label="Adresse e-mail de votre responsable" hint="Votre responsable hiérarchique est informé de votre activation et de la fin de votre mission. Il consulte votre équipe en lecture seule et ne valide rien." error={errors.managerEmail}>
+                {(p) => <input {...p} ref={refs.managerEmail} className="input" type="email" autoComplete="off" inputMode="email" maxLength={254} value={managerEmail} onChange={(e) => setManagerEmail(e.target.value)} aria-required />}
+              </Field>
               <p className="small muted">
-                Confidentialité : seuls ces quatre champs et votre identifiant de compte sont enregistrés, et uniquement visibles de vous et des conservateurs. <Link className="link" href="/aide#donnees">Détails</Link>.
+                Confidentialité : seuls ces cinq champs et votre identifiant de compte sont enregistrés, et uniquement visibles de vous et des administrateurs. <Link className="link" href="/aide#donnees">Détails</Link>.
               </p>
               <div className="row">
                 <button type="submit" className="btn btn--primary" disabled={busy}>{busy ? "Envoi en cours…" : "Envoyer ma demande"}</button>

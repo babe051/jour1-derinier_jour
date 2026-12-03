@@ -33,6 +33,7 @@ export const REQ_INPUT = {
   collection: "energie",
   area: "science" as const,
   motivation: "Je souhaite documenter les réussites solaires du Maghreb pour inspirer les visiteurs.",
+  managerEmail: "responsable@gardiens-test.dev",
 };
 
 /** Raccourci : amène une demande jusqu'à l'activation. */

@@ -18,6 +18,7 @@ import { arr } from "@/domain/paths";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { errMsg } from "@/features/espace/errors";
 import { BY_LABEL, HISTORY_LABEL, useDeparture, type DepartureView } from "@/features/espace/live";
+import { ExportDataButton } from "@/features/shared/ExportDataButton";
 import { useAnnounce } from "@/features/shared/Announcer";
 import { fmtDate, ms } from "@/hooks/useLive";
 import { api } from "@/lib/api";
@@ -83,6 +84,7 @@ function Header({ children }: { children?: React.ReactNode }) {
       <h1>Terminer ma mission</h1>
       <p className="lede">Votre mission se termine. Votre héritage demeure.</p>
       {children}
+      <ExportDataButton />
     </header>
   );
 }
@@ -234,7 +236,7 @@ export default function DepartPage() {
         <div className="stack-lg" style={{ maxWidth: 760 }}>
           {d.initiatedBy === "staff" ? (
             <div className="notice notice--info" role="status">
-              <p>Fin de mission initiée par un conservateur</p>
+              <p>Fin de mission initiée par un administrateur</p>
               <p style={{ fontWeight: 400 }}>Motif : {d.initiatedReason || "non précisé"}. Vous pouvez annuler ce départ avant la date de clôture.</p>
             </div>
           ) : null}

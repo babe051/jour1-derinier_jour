@@ -69,12 +69,12 @@ function ReadOnly({ c }: { c: ContributionView }) {
       {c.status === "changes_requested" || c.status === "rejected" ? (
         <div className={`notice ${c.status === "rejected" ? "notice--error" : ""}`} role="status">
           <p>{c.status === "rejected" ? "Refusée" : "Modifications demandées"}</p>
-          <p>{c.reviewNote || "Aucun commentaire n'a été joint par le conservateur."}</p>
+          <p>{c.reviewNote || "Aucun commentaire n'a été joint par l'administrateur."}</p>
         </div>
       ) : null}
       {c.status === "submitted" || c.status === "under_review" ? (
         <p className="notice notice--info" role="status">
-          {c.status === "submitted" ? "Votre proposition attend d'être prise en charge par un conservateur." : "Un conservateur examine votre proposition."} Elle n’est plus modifiable pendant ce temps.
+          {c.status === "submitted" ? "Votre proposition attend d'être prise en charge par un administrateur." : "Un administrateur examine votre proposition."} Elle n’est plus modifiable pendant ce temps.
         </p>
       ) : null}
       {c.status === "approved" ? (
@@ -225,7 +225,7 @@ export function ContributionForm({ initial }: { initial?: ContributionView }) {
     try {
       await persist();
       await api(`/contributions/${initial.id}/submit`);
-      announce("Proposition soumise à l'examen des conservateurs.");
+      announce("Proposition soumise à l'examen des administrateurs.");
       router.push("/espace/contributions");
     } catch (err) {
       fail({}, errMsg(err));
@@ -256,7 +256,7 @@ export function ContributionForm({ initial }: { initial?: ContributionView }) {
       {initial?.status === "changes_requested" ? (
         <div className="notice" role="status">
           <p>Modifications demandées</p>
-          <p>{initial.reviewNote || "Un conservateur vous demande de revoir votre proposition."}</p>
+          <p>{initial.reviewNote || "Un administrateur vous demande de revoir votre proposition."}</p>
         </div>
       ) : null}
 
@@ -406,7 +406,7 @@ export function ContributionForm({ initial }: { initial?: ContributionView }) {
       </form>
 
       <Dialog open={confirmSubmit} title="Soumettre cette proposition ?" onClose={() => setConfirmSubmit(false)}>
-        <p>Une fois soumise, la proposition n’est plus modifiable tant qu’un conservateur ne l’a pas examinée. Il pourra l’approuver, la refuser ou demander des modifications.</p>
+        <p>Une fois soumise, la proposition n’est plus modifiable tant qu’un administrateur ne l’a pas examinée. Il pourra l’approuver, la refuser ou demander des modifications.</p>
         <div className="row">
           <button type="button" className="btn btn--ghost" onClick={() => setConfirmSubmit(false)}>Revenir à l’édition</button>
           <button type="button" className="btn btn--primary" onClick={() => void onSubmit()}>Soumettre</button>
