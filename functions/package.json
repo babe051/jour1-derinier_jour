@@ -1,0 +1,12 @@
+{
+  "name": "gardiens-functions",
+  "private": true,
+  "description": "Cloud Functions (codebase « gardiens ») : worker planifié. Le code est bundlé par build.mjs depuis ../src.",
+  "main": "lib/index.js",
+  "engines": { "node": "22" },
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.0.0"
+  }
+}

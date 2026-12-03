@@ -13,6 +13,7 @@ import { AuthProvider } from "@/features/auth/AuthProvider";
 import { AnnouncerProvider } from "@/features/shared/Announcer";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { VoiceReader } from "@/features/voice/VoiceReader";
 
 export const metadata: Metadata = {
   title: { default: "Les Gardiens du Futur — portail des contributeurs du musée", template: "%s · Les Gardiens du Futur" },
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <SiteHeader />
             <main id="contenu" tabIndex={-1}>{children}</main>
             <SiteFooter />
+            <VoiceReader />
           </AuthProvider>
         </AnnouncerProvider>
       </body>

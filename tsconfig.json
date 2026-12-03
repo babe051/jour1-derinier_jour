@@ -18,5 +18,5 @@
     "paths": { "@/*": ["./src/*"] }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
-  "exclude": ["node_modules", "functions/lib", ".emulator-cache"]
+  "exclude": ["node_modules", "functions/lib", "functions/src", "functions/node_modules", ".emulator-cache"]
 }

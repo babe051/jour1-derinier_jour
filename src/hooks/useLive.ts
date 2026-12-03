@@ -14,11 +14,7 @@ export interface LiveState<T> {
 export function useLiveDoc<T>(ref: DocumentReference | null): LiveState<(T & { id: string }) | null> {
   const [state, setState] = useState<LiveState<(T & { id: string }) | null>>({ data: null, status: "loading", error: null });
   useEffect(() => {
-    if (!ref) {
-      setState({ data: null, status: "loading", error: null });
-      return;
-    }
-    setState((s) => ({ ...s, status: "loading" }));
+    if (!ref) return;
     const unsub = onSnapshot(
       ref,
       { includeMetadataChanges: true },
@@ -30,17 +26,13 @@ export function useLiveDoc<T>(ref: DocumentReference | null): LiveState<(T & { i
     );
     return unsub;
   }, [ref]);
-  return state;
+  return ref ? state : { data: null, status: "loading", error: null };
 }
 
 export function useLiveQuery<T>(q: Query | null): LiveState<(T & { id: string })[]> {
   const [state, setState] = useState<LiveState<(T & { id: string })[]>>({ data: [], status: "loading", error: null });
   useEffect(() => {
-    if (!q) {
-      setState({ data: [], status: "loading", error: null });
-      return;
-    }
-    setState((s) => ({ ...s, status: "loading" }));
+    if (!q) return;
     const unsub = onSnapshot(
       q,
       { includeMetadataChanges: true },
@@ -52,7 +44,7 @@ export function useLiveQuery<T>(q: Query | null): LiveState<(T & { id: string })
     );
     return unsub;
   }, [q]);
-  return state;
+  return q ? state : { data: [], status: "loading", error: null };
 }
 
 /** Millisecondes depuis un Timestamp Firestore (ou null). */

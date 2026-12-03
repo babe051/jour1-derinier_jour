@@ -184,3 +184,9 @@ a.link:hover { color: var(--brass-300); }
 .btn[disabled] { opacity: 0.45; cursor: not-allowed; }
 .btn--danger { background: transparent; color: #f3b4b4; border-color: #d98a8a; }
 .btn--danger:hover { background: rgba(185, 106, 106, 0.18); }
+
+/* ── Lecteur vocal intégré ── */
+.voice { position: fixed; right: 1rem; bottom: 1rem; z-index: 90; display: grid; gap: 0.5rem; justify-items: end; max-width: calc(100vw - 2rem); }
+.voice__toggle { background: var(--night-850); }
+.voice__panel { width: min(340px, 100%); display: grid; gap: 0.8rem; padding: 1rem; background: var(--night-850); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: 0 18px 40px -18px rgba(0,0,0,.8); }
+.voice__panel input[type="range"] { width: 100%; accent-color: var(--brass-300); min-height: 32px; }
