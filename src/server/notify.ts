@@ -1,59 +1,46 @@
-import type { Transaction } from "firebase-admin/firestore";
 import { notificationId, type NotificationDraft } from "@/domain/notifications";
-import { C } from "./collections";
-import { ts, type Deps } from "./deps";
+import { P } from "@/domain/paths";
+import type { Deps } from "./deps";
+import { createIfAbsent, read } from "./rt";
 
 export type DraftWithSubject = NotificationDraft & { subjectUid?: string };
 
 /**
- * Notifications persistantes (canal « in_app »). Écrites dans la MÊME transaction que le changement d'état :
- * jamais de changement sans notification, jamais de doublon (identifiant déterministe).
+ * Notifications persistantes (canal « in_app »), rangées sous gdf/notifications/{destinataire}/{id}.
+ * Identifiant déterministe + création conditionnelle : un rejeu ne produit jamais de doublon.
  * Aucun e-mail n'est envoyé : voir docs/SECURITY-PRIVACY.md (canal e-mail non configuré).
  */
-export interface StagedNotifications {
-  write: () => number;
+export async function notify(deps: Deps, drafts: DraftWithSubject[]): Promise<number> {
+  let created = 0;
+  const seen = new Set<string>();
+  for (const d of drafts) {
+    const id = notificationId(d.recipientUid, d.dedupKey);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const now = deps.now();
+    const ok = await createIfAbsent(deps.db, P.notification(d.recipientUid, id), {
+      id,
+      recipientUid: d.recipientUid,
+      subjectUid: d.subjectUid,
+      type: d.type,
+      title: d.title,
+      body: d.body,
+      link: d.link,
+      important: !!d.important,
+      read: false,
+      createdAt: now,
+      deliveries: [{ channel: "in_app", status: "delivered", at: now }],
+    });
+    if (ok) created++;
+  }
+  return created;
 }
 
-/** Phase 1 (lectures) — à appeler AVANT toute écriture de la transaction. */
-export async function stageNotifications(tx: Transaction, deps: Deps, drafts: DraftWithSubject[]): Promise<StagedNotifications> {
-  const unique = new Map<string, DraftWithSubject>();
-  for (const d of drafts) unique.set(notificationId(d.recipientUid, d.dedupKey), d);
-  const entries = [...unique.entries()];
-  if (entries.length === 0) return { write: () => 0 };
-  const refs = entries.map(([id]) => deps.db.collection(C.notifications).doc(id));
-  const snaps = await tx.getAll(...refs);
-  return {
-    write: () => {
-      let created = 0;
-      entries.forEach(([id, d], i) => {
-        if (snaps[i]?.exists) return;
-        tx.create(refs[i]!, {
-          id,
-          recipientUid: d.recipientUid,
-          subjectUid: d.subjectUid ?? null,
-          type: d.type,
-          title: d.title,
-          body: d.body,
-          link: d.link,
-          important: !!d.important,
-          read: false,
-          readAt: null,
-          createdAt: ts(deps),
-          deliveries: [{ channel: "in_app", status: "delivered", at: ts(deps) }],
-        });
-        created++;
-      });
-      return created;
-    },
-  };
+export async function curatorUids(deps: Deps): Promise<string[]> {
+  return Object.keys((await read<Record<string, unknown>>(deps.db, P.staffAll)) ?? {});
 }
 
-export async function curatorUids(tx: Transaction, deps: Deps): Promise<string[]> {
-  const snap = await tx.get(deps.db.collection(C.staff));
-  return snap.docs.map((d) => d.id);
-}
-
-/** Notifie chaque conservateur (un document par destinataire : isolation des destinataires). */
+/** Un document par conservateur (isolation des destinataires). */
 export function toCurators(uids: string[], draft: Omit<NotificationDraft, "recipientUid">, subjectUid?: string): DraftWithSubject[] {
   return uids.map((uid) => ({ ...draft, recipientUid: uid, subjectUid }));
 }

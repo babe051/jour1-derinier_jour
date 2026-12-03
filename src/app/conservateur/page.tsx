@@ -1,15 +1,14 @@
 "use client";
 
-import { collection, limit, orderBy, query } from "firebase/firestore";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { REQUEST_STATUSES, STATUS_LABEL, type RequestStatus } from "@/domain/accreditation";
+import { P } from "@/domain/paths";
 import { DEMO_COLLECTIONS } from "@/domain/collections";
 import { RequestChip } from "@/components/ui/Status";
 import { LiveBadge } from "@/components/ui/Field";
 import { useAnnounce } from "@/features/shared/Announcer";
 import { fmtDate, ms, useLiveQuery } from "@/hooks/useLive";
-import { firestore } from "@/lib/firebase-client";
 import type { RequestDoc } from "@/server/types";
 
 type Row = Omit<RequestDoc, "id"> & { id: string };
@@ -19,8 +18,9 @@ const TO_HANDLE: RequestStatus[] = ["submitted", "under_review", "pending_decisi
 
 export default function QueuePage() {
   const announce = useAnnounce();
-  const q = useMemo(() => query(collection(firestore(), "gdf_requests"), orderBy("createdAt", "desc"), limit(200)), []);
-  const { data, status, error } = useLiveQuery<Row>(q);
+  const live = useLiveQuery<Row>(P.requestsAll, { orderBy: "createdAt", limit: 200 });
+  const { status, error } = live;
+  const data = useMemo(() => [...live.data].reverse(), [live.data]);
   const [filter, setFilter] = useState<RequestStatus | "all">("all");
 
   const known = useRef<Set<string> | null>(null);

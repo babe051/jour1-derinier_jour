@@ -1,7 +1,8 @@
 "use client";
 
-import { onSnapshot, type DocumentReference, type Query } from "firebase/firestore";
+import { limitToLast, onValue, orderByChild, query, ref, type DataSnapshot, type Query } from "firebase/database";
 import { useEffect, useState } from "react";
+import { rtdb } from "@/lib/firebase-client";
 
 export type LiveStatus = "loading" | "live" | "reconnecting" | "error";
 export interface LiveState<T> {
@@ -10,47 +11,86 @@ export interface LiveState<T> {
   error: string | null;
 }
 
-/** Abonnement temps réel à un document. `ref` doit être mémoïsé par l'appelant (useMemo) ; nettoyage au démontage. */
-export function useLiveDoc<T>(ref: DocumentReference | null): LiveState<(T & { id: string }) | null> {
-  const [state, setState] = useState<LiveState<(T & { id: string }) | null>>({ data: null, status: "loading", error: null });
+const errMsg = (code: string | undefined) => (code === "PERMISSION_DENIED" || code === "permission-denied" ? "Accès refusé à cette ressource." : "Le suivi en direct est interrompu.");
+
+/** État de la connexion RTDB (.info/connected) partagé : « reconnecting » quand le socket est coupé. */
+function useConnected(): boolean {
+  const [connected, setConnected] = useState(true);
   useEffect(() => {
-    if (!ref) return;
-    const unsub = onSnapshot(
-      ref,
-      { includeMetadataChanges: true },
-      (snap) => {
-        const offline = snap.metadata.fromCache && typeof navigator !== "undefined" && !navigator.onLine;
-        setState({ data: snap.exists() ? ({ id: snap.id, ...snap.data() } as T & { id: string }) : null, status: offline ? "reconnecting" : "live", error: null });
-      },
-      (err) => setState((s) => ({ ...s, status: "error", error: err.code === "permission-denied" ? "Accès refusé à cette ressource." : "Le suivi en direct est interrompu." })),
-    );
+    const unsub = onValue(ref(rtdb(), ".info/connected"), (s) => setConnected(s.val() === true));
     return unsub;
-  }, [ref]);
-  return ref ? state : { data: null, status: "loading", error: null };
+  }, []);
+  return connected;
 }
 
-export function useLiveQuery<T>(q: Query | null): LiveState<(T & { id: string })[]> {
-  const [state, setState] = useState<LiveState<(T & { id: string })[]>>({ data: [], status: "loading", error: null });
+/**
+ * Abonnement temps réel à UN nœud (`path` = chemin gdf/...). `null` → pas d'abonnement.
+ * `data` vaut null si le nœud n'existe pas ; `id` = dernière clé du chemin. Nettoyage au démontage.
+ */
+export function useLiveDoc<T>(path: string | null): LiveState<(T & { id: string }) | null> {
+  const [state, setState] = useState<{ path: string | null; data: (T & { id: string }) | null; error: string | null; ok: boolean }>({ path: null, data: null, error: null, ok: false });
+  const connected = useConnected();
   useEffect(() => {
-    if (!q) return;
-    const unsub = onSnapshot(
+    if (!path) return;
+    const unsub = onValue(
+      ref(rtdb(), path),
+      (snap: DataSnapshot) => {
+        const v = snap.val();
+        const id = snap.key ?? "";
+        setState({ path, data: v === null ? null : typeof v === "object" ? ({ ...v, id } as T & { id: string }) : ({ value: v, id } as unknown as T & { id: string }), error: null, ok: true });
+      },
+      (err) => setState({ path, data: null, error: errMsg((err as { code?: string }).code), ok: false }),
+    );
+    return unsub;
+  }, [path]);
+  if (!path || state.path !== path) return { data: null, status: "loading", error: null };
+  if (state.error) return { data: null, status: "error", error: state.error };
+  return { data: state.data, status: connected ? "live" : "reconnecting", error: null };
+}
+
+export interface ListOptions {
+  /** Champ de tri (nécessite un .indexOn côté règles). Défaut : clé. */
+  orderBy?: string;
+  /** Garde les N derniers (selon le tri). */
+  limit?: number;
+}
+
+/**
+ * Abonnement temps réel à une LISTE d'enfants (`path/{id}`). Retour trié selon `orderBy` croissant
+ * (inverser côté appelant pour « récent d'abord »).
+ */
+export function useLiveQuery<T>(path: string | null, opts: ListOptions = {}): LiveState<(T & { id: string })[]> {
+  const { orderBy, limit } = opts;
+  const [state, setState] = useState<{ key: string | null; data: (T & { id: string })[]; error: string | null }>({ key: null, data: [], error: null });
+  const connected = useConnected();
+  const key = path ? `${path}|${orderBy ?? ""}|${limit ?? ""}` : null;
+  useEffect(() => {
+    if (!path || !key) return;
+    let q: Query = ref(rtdb(), path);
+    if (orderBy) q = query(q, orderByChild(orderBy), ...(limit ? [limitToLast(limit)] : []));
+    else if (limit) q = query(q, limitToLast(limit));
+    const unsub = onValue(
       q,
-      { includeMetadataChanges: true },
       (snap) => {
-        const offline = snap.metadata.fromCache && typeof navigator !== "undefined" && !navigator.onLine;
-        setState({ data: snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T & { id: string }), status: offline ? "reconnecting" : "live", error: null });
+        const rows: (T & { id: string })[] = [];
+        snap.forEach((child) => {
+          const v = child.val();
+          if (v && typeof v === "object") rows.push({ ...v, id: child.key ?? "" } as T & { id: string });
+        });
+        setState({ key, data: rows, error: null });
       },
-      (err) => setState((s) => ({ ...s, status: "error", error: err.code === "permission-denied" ? "Accès refusé." : "Le suivi en direct est interrompu." })),
+      (err) => setState({ key, data: [], error: errMsg((err as { code?: string }).code) }),
     );
     return unsub;
-  }, [q]);
-  return q ? state : { data: [], status: "loading", error: null };
+  }, [path, orderBy, limit, key]);
+  if (!key || state.key !== key) return { data: [], status: "loading", error: null };
+  if (state.error) return { data: [], status: "error", error: state.error };
+  return { data: state.data, status: connected ? "live" : "reconnecting", error: null };
 }
 
-/** Millisecondes depuis un Timestamp Firestore (ou null). */
+/** Millisecondes depuis un horodatage (number). */
 export function ms(t: unknown): number | null {
-  if (t && typeof (t as { toMillis?: unknown }).toMillis === "function") return (t as { toMillis: () => number }).toMillis();
-  return null;
+  return typeof t === "number" && Number.isFinite(t) ? t : null;
 }
 export function fmtDate(t: unknown, opts: Intl.DateTimeFormatOptions = { dateStyle: "long", timeStyle: "short" }): string {
   const v = ms(t);

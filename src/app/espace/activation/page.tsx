@@ -1,14 +1,12 @@
 "use client";
 
-import { doc } from "firebase/firestore";
 import Link from "next/link";
-import { useMemo } from "react";
 import { LiveBadge } from "@/components/ui/Field";
+import { P, arr } from "@/domain/paths";
 import { PERMISSION_LABEL, type Permission } from "@/domain/roles";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { collectionTitle } from "@/features/pass/GuardianPass";
 import { fmtDate, useLiveDoc } from "@/hooks/useLive";
-import { firestore } from "@/lib/firebase-client";
 
 interface SummaryView {
   requestId: string;
@@ -18,7 +16,7 @@ interface SummaryView {
   role: string;
   permissions: string[];
   collection: string;
-  activatedAt: unknown;
+  activatedAt: number | null;
   nextSteps: string[];
   onboardingPath: string;
   deliveredTo: string[];
@@ -27,10 +25,9 @@ interface SummaryView {
 export default function ActivationPage() {
   const { membership } = useAuth();
   const requestId = membership?.requestId ?? null;
-  const ref = useMemo(() => (requestId ? doc(firestore(), "gdf_summaries", requestId) : null), [requestId]);
-  const live = useLiveDoc<SummaryView>(ref);
+  const live = useLiveDoc<SummaryView>(requestId ? P.summary(requestId) : null);
   const s = live.data;
-  const recipients = s?.deliveredTo?.length ?? 0;
+  const recipients = arr(s?.deliveredTo).length;
 
   return (
     <>
@@ -72,7 +69,7 @@ export default function ActivationPage() {
             <section className="panel" aria-labelledby="act-perms">
               <h2 id="act-perms">Vos permissions</h2>
               <ul className="stack">
-                {s.permissions.map((p) => (
+                {arr(s.permissions).map((p) => (
                   <li key={p}>{PERMISSION_LABEL[p as Permission] ?? p}</li>
                 ))}
               </ul>
@@ -80,7 +77,7 @@ export default function ActivationPage() {
             <section className="panel" aria-labelledby="act-next">
               <h2 id="act-next">Prochaines étapes</h2>
               <ol className="stack" style={{ paddingLeft: "1.2rem", listStyle: "decimal" }}>
-                {s.nextSteps.map((n) => (
+                {arr(s.nextSteps).map((n) => (
                   <li key={n}>{n}</li>
                 ))}
               </ol>

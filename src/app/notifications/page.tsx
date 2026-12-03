@@ -4,12 +4,15 @@ import Link from "next/link";
 import { useState } from "react";
 import { LiveBadge } from "@/components/ui/Field";
 import { Guard } from "@/components/Guard";
+import { useAuth } from "@/features/auth/AuthProvider";
 import { errMsg } from "@/features/espace/errors";
 import { useAnnounce } from "@/features/shared/Announcer";
 import { markRead, useNotifications } from "@/features/shared/useNotifications";
 import { fmtDate } from "@/hooks/useLive";
 
 function Center() {
+  const { user } = useAuth();
+  const uid = user?.uid ?? "";
   const live = useNotifications(true);
   const announce = useAnnounce();
   const [onlyUnread, setOnlyUnread] = useState(false);
@@ -21,7 +24,7 @@ function Center() {
   async function toggle(id: string, read: boolean) {
     setError(null);
     try {
-      await markRead(id, read);
+      await markRead(uid, id, read);
       announce(read ? "Notification marquée comme lue." : "Notification marquée comme non lue.");
     } catch (e) {
       const m = `Mise à jour impossible : ${errMsg(e)}`;
@@ -34,7 +37,7 @@ function Center() {
     setBusyAll(true);
     setError(null);
     try {
-      await Promise.all(live.data.filter((n) => !n.read).map((n) => markRead(n.id, true)));
+      await Promise.all(live.data.filter((n) => !n.read).map((n) => markRead(uid, n.id, true)));
       announce("Toutes les notifications sont marquées comme lues.");
     } catch (e) {
       const m = `Mise à jour impossible : ${errMsg(e)}`;

@@ -1,6 +1,5 @@
 "use client";
 
-import { collection, limit, orderBy, query } from "firebase/firestore";
 import { useMemo, useState } from "react";
 import { CONTRIBUTION_STATUSES, CONTRIBUTION_STATUS_LABEL, CONTRIBUTION_TRANSITIONS, KIND_LABEL, type ContributionStatus } from "@/domain/contribution";
 import { DEMO_COLLECTIONS } from "@/domain/collections";
@@ -8,9 +7,10 @@ import { CATEGORY_LABEL } from "@/domain/contribution";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field, LiveBadge } from "@/components/ui/Field";
 import { Chip, type Tone } from "@/components/ui/Status";
-import { fmtDate, useLiveQuery } from "@/hooks/useLive";
+import { fmtDate } from "@/hooks/useLive";
 import { ApiError, api } from "@/lib/api";
-import { firestore } from "@/lib/firebase-client";
+import { useAllContributions } from "@/features/curator/contributions";
+import { arr } from "@/domain/paths";
 import type { ContributionDoc } from "@/server/types";
 
 type Row = Omit<ContributionDoc, "id"> & { id: string };
@@ -74,8 +74,7 @@ function ReasonForm({ label, busy, onCancel, onSubmit }: { label: string; busy: 
 }
 
 export default function ContributionsPage() {
-  const q = useMemo(() => query(collection(firestore(), "gdf_contributions"), orderBy("updatedAt", "desc"), limit(200)), []);
-  const { data, status, error } = useLiveQuery<Row>(q);
+  const { data, status, error } = useAllContributions<Row>();
   const [filter, setFilter] = useState<ContributionStatus | "all">("all");
   const [openId, setOpenId] = useState<string | null>(null);
   const [reasonFor, setReasonFor] = useState<{ action: Review; label: string } | null>(null);
@@ -275,9 +274,9 @@ export default function ContributionsPage() {
             </div>
             <div>
               <h3 className="sub" style={{ marginTop: 0 }}>Sources</h3>
-              {current.sources.length ? (
+              {arr(current.sources).length ? (
                 <ul>
-                  {current.sources.map((s, i) => (
+                  {arr(current.sources).map((s, i) => (
                     <li key={i}>{s}</li>
                   ))}
                 </ul>

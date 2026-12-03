@@ -1,20 +1,20 @@
 "use client";
 
-import { doc } from "firebase/firestore";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useMemo } from "react";
+import { useAuth } from "@/features/auth/AuthProvider";
+import { P } from "@/domain/paths";
 import { LiveBadge } from "@/components/ui/Field";
 import { ContributionForm } from "@/features/contributions/ContributionForm";
 import type { ContributionView } from "@/features/espace/live";
 import { useLiveDoc } from "@/hooks/useLive";
-import { firestore } from "@/lib/firebase-client";
 
 export default function ContributionDetailPage() {
   const params = useParams<{ id: string }>();
   const id = typeof params?.id === "string" ? params.id : null;
-  const ref = useMemo(() => (id ? doc(firestore(), "gdf_contributions", id) : null), [id]);
-  const live = useLiveDoc<ContributionView>(ref);
+  const { user } = useAuth();
+  const uid = user?.uid ?? null;
+  const live = useLiveDoc<ContributionView>(id && uid ? P.contribution(uid, id) : null);
   const c = live.data;
 
   return (

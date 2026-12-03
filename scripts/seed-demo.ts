@@ -10,7 +10,7 @@
  */
 import { randomBytes } from "node:crypto";
 import { adminAuth } from "../src/server/admin";
-import { C } from "../src/server/collections";
+import { P } from "../src/domain/paths";
 import { getDeps, type Deps } from "../src/server/deps";
 import { resolvePrincipal } from "../src/server/auth";
 import { decideRequest, submitRequest } from "../src/server/requests";
@@ -68,8 +68,8 @@ const SAMPLES = [
 ];
 
 async function main() {
-  if (!process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST) {
-    abort("ce script est réservé aux ÉMULATEURS. Définissez FIRESTORE_EMULATOR_HOST et FIREBASE_AUTH_EMULATOR_HOST (voir .env.example), ou lancez-le via `firebase emulators:exec`.");
+  if (!process.env.FIREBASE_DATABASE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST) {
+    abort("ce script est réservé aux ÉMULATEURS. Définissez FIREBASE_DATABASE_EMULATOR_HOST et FIREBASE_AUTH_EMULATOR_HOST (voir .env.example), ou lancez-le via `firebase emulators:exec`.");
   }
   const withSample = process.argv.includes("--with-sample");
   const deps = await getDeps();
@@ -80,7 +80,7 @@ async function main() {
 
   const curatorUid = "demo-curator";
   const created = await ensureUser(deps, curatorUid, CURATOR_EMAIL, "Conservatrice Démo", password);
-  await deps.db.collection(C.staff).doc(curatorUid).set({ role: "curator", displayName: "Conservatrice Démo", email: CURATOR_EMAIL }, { merge: true });
+  await deps.db.ref(P.staff(curatorUid)).update({ role: "curator", displayName: "Conservatrice Démo" });
   console.log(`Conservateur : ${CURATOR_EMAIL} ${created ? "(créé)" : "(déjà présent)"}`);
   if (created) console.log(`Mot de passe (affiché une seule fois, émulateur uniquement) : ${password}`);
   else console.log("Mot de passe inchangé (compte existant).");
@@ -89,8 +89,8 @@ async function main() {
     const curator = await resolvePrincipal(deps, curatorUid, false);
     for (const s of SAMPLES) {
       await ensureUser(deps, s.uid, s.email, s.displayName, genPassword());
-      const existing = await deps.db.collection(C.requests).where("applicantUid", "==", s.uid).limit(1).get();
-      if (!existing.empty) {
+      const existing = await deps.db.ref(P.user(s.uid)).get();
+      if (existing.exists() && (existing.val()?.activeRequestId || existing.val()?.lastRequestId)) {
         console.log(`Candidat ${s.email} : demande déjà présente, ignorée.`);
         continue;
       }

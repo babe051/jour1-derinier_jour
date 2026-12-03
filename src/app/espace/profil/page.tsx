@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { arr } from "@/domain/paths";
 import { PERMISSION_LABEL, type Permission } from "@/domain/roles";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { collectionTitle } from "@/features/pass/GuardianPass";
@@ -58,11 +59,11 @@ export default function ProfilPage() {
         <div className="stack">
           <section className="panel" aria-labelledby="perm-title">
             <h2 id="perm-title">Vos permissions</h2>
-            {membership.permissions.length === 0 ? (
+            {arr(membership.permissions).length === 0 ? (
               <p className="muted">Aucune permission active.</p>
             ) : (
               <ul className="stack">
-                {membership.permissions.map((p) => <li key={p}>{PERMISSION_LABEL[p as Permission] ?? p}</li>)}
+                {arr(membership.permissions).map((p) => <li key={p}>{PERMISSION_LABEL[p as Permission] ?? p}</li>)}
               </ul>
             )}
           </section>

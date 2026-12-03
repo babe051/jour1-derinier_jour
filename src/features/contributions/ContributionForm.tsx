@@ -20,6 +20,7 @@ import {
   type ContributionKind,
   type ContributionStatus,
 } from "@/domain/contribution";
+import { arr } from "@/domain/paths";
 import { contributionSubmitIssues } from "@/domain/validation";
 import { errMsg } from "@/features/espace/errors";
 import type { ContributionView } from "@/features/espace/live";
@@ -93,11 +94,11 @@ function ReadOnly({ c }: { c: ContributionView }) {
           <div>
             <dt className="muted small">Sources</dt>
             <dd>
-              {c.sources.length === 0 ? (
+              {arr(c.sources).length === 0 ? (
                 "Aucune source indiquée."
               ) : (
                 <ul className="stack">
-                  {c.sources.map((s) => (
+                  {arr(c.sources).map((s) => (
                     <li key={s} style={{ overflowWrap: "anywhere" }}>{s}</li>
                   ))}
                 </ul>
@@ -124,7 +125,7 @@ export function ContributionForm({ initial }: { initial?: ContributionView }) {
   const [category, setCategory] = useState<ContributionCategory>(initial?.category ?? "discovery");
   const [year, setYear] = useState(String(initial?.year ?? 2024));
   const [kind, setKind] = useState<ContributionKind>(initial?.kind ?? "historical");
-  const [sources, setSources] = useState<string[]>(initial?.sources?.length ? initial.sources : [""]);
+  const [sources, setSources] = useState<string[]>(arr(initial?.sources).length ? arr(initial?.sources) : [""]);
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { LiveBadge } from "@/components/ui/Field";
 import { CONTRIBUTION_STATUSES, CONTRIBUTION_STATUS_LABEL } from "@/domain/contribution";
+import { arr } from "@/domain/paths";
 import { ONBOARDING_STEPS, onboardingProgress } from "@/domain/onboarding";
 import { RETENTION_OPTIONS } from "@/domain/retention";
 import { useAuth } from "@/features/auth/AuthProvider";
@@ -17,8 +18,8 @@ export default function EspaceDashboard() {
   const dep = useDeparture();
   if (!membership) return null;
 
-  const progress = onboardingProgress(membership.onboarding?.done ?? []);
-  const nextStep = ONBOARDING_STEPS.find((s) => !(membership.onboarding?.done ?? []).includes(s.key));
+  const progress = onboardingProgress(arr(membership.onboarding?.done));
+  const nextStep = ONBOARDING_STEPS.find((s) => !(arr(membership.onboarding?.done)).includes(s.key));
   const counts = CONTRIBUTION_STATUSES.map((s) => ({ s, n: contribs.data.filter((c) => c.status === s).length }));
   const total = contribs.data.length;
   const status = derivePassStatus(membership, dep.data);

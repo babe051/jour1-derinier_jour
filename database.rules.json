@@ -1,0 +1,89 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "gdf": {
+      "staff": {
+        "$uid": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.uid === $uid"
+        }
+      },
+      "users": {
+        "$uid": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.uid === $uid"
+        }
+      },
+      "requests": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('gdf/staff').child(auth.uid).exists()",
+        ".indexOn": ["createdAt", "status", "applicantUid"],
+        "$id": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (data.child('applicantUid').val() === auth.uid || root.child('gdf/staff').child(auth.uid).exists())"
+        }
+      },
+      "requestEvents": {
+        "$id": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (root.child('gdf/requests').child($id).child('applicantUid').val() === auth.uid || root.child('gdf/staff').child(auth.uid).exists())",
+          ".indexOn": ["at"]
+        }
+      },
+      "requestStaffEvents": {
+        "$id": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('gdf/staff').child(auth.uid).exists()",
+          ".indexOn": ["at"]
+        }
+      },
+      "memberships": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('gdf/staff').child(auth.uid).exists()",
+        "$uid": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.uid === $uid"
+        }
+      },
+      "contributions": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('gdf/staff').child(auth.uid).exists()",
+        "$uid": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.uid === $uid && root.child('gdf/memberships').child($uid).child('status').val() === 'active'",
+          ".indexOn": ["updatedAt"]
+        }
+      },
+      "contributionIndex": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('gdf/staff').child(auth.uid).exists()"
+      },
+      "approved": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('gdf/staff').child(auth.uid).exists()"
+      },
+      "notifications": {
+        "$uid": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.uid === $uid",
+          ".indexOn": ["createdAt"],
+          "$nid": {
+            "read": {
+              ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.uid === $uid && root.child('gdf/notifications').child($uid).child($nid).exists()",
+              ".validate": "newData.isBoolean()"
+            },
+            "readAt": {
+              ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.uid === $uid && root.child('gdf/notifications').child($uid).child($nid).exists()",
+              ".validate": "!newData.exists() || newData.isNumber()"
+            }
+          }
+        }
+      },
+      "departures": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('gdf/staff').child(auth.uid).exists()",
+        ".indexOn": ["status"],
+        "$uid": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.uid === $uid"
+        }
+      },
+      "summaries": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('gdf/staff').child(auth.uid).exists()",
+        "$id": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && data.child('uid').val() === auth.uid"
+        }
+      },
+      "retentionLog": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('gdf/staff').child(auth.uid).exists()",
+        ".indexOn": ["at"]
+      }
+    }
+  }
+}

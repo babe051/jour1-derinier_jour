@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { IconCheck } from "@/components/ui/Icons";
+import { arr } from "@/domain/paths";
 import { ONBOARDING_STEPS, onboardingProgress } from "@/domain/onboarding";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { errMsg } from "@/features/espace/errors";
@@ -16,7 +17,7 @@ const museumUrl = (path: string) => `${MUSEUM_HOME_URL.replace(/\/+$/, "")}${pat
 export default function ParcoursPage() {
   const { membership } = useAuth();
   const announce = useAnnounce();
-  const done = membership?.onboarding?.done ?? [];
+  const done = arr(membership?.onboarding?.done);
   const progress = onboardingProgress(done);
   const firstIncomplete = ONBOARDING_STEPS.findIndex((s) => !done.includes(s.key));
   // `null` : le parcours reprend automatiquement à la première étape incomplète (ou affiche le bilan).

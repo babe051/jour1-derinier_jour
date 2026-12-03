@@ -36,7 +36,7 @@ export default defineConfig({
       NEXT_PUBLIC_USE_EMULATORS: "true",
       NEXT_PUBLIC_GDF_DEMO_MODE: "true",
       GDF_DEMO_MODE: "true",
-      FIRESTORE_EMULATOR_HOST: "127.0.0.1:8080",
+      FIREBASE_DATABASE_EMULATOR_HOST: "127.0.0.1:9000",
       FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099",
       FIREBASE_PROJECT_ID: "demo-gardiens",
     },

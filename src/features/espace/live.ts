@@ -1,12 +1,11 @@
 "use client";
 
-import { collection, doc, query, where } from "firebase/firestore";
 import { useMemo } from "react";
+import { P } from "@/domain/paths";
 import type { ContributionCategory, ContributionKind, ContributionStatus } from "@/domain/contribution";
 import type { RetentionKey } from "@/domain/retention";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { firestore } from "@/lib/firebase-client";
-import { useLiveDoc, useLiveQuery } from "@/hooks/useLive";
+import { ms, useLiveDoc, useLiveQuery } from "@/hooks/useLive";
 
 export interface DepartureView {
   uid: string;
@@ -14,12 +13,12 @@ export interface DepartureView {
   status: "scheduled" | "canceled" | "executed";
   initiatedBy: "self" | "staff";
   initiatedReason: string | null;
-  closureAt: unknown;
+  closureAt: number | null;
   retention: RetentionKey;
-  retentionUntil: unknown;
+  retentionUntil: number | null;
   remindersSent: string[];
-  history: { type: string; at: unknown; by: "self" | "staff" | "system" }[];
-  executedAt: unknown;
+  history: { type: string; at: number; by: "self" | "staff" | "system" }[];
+  executedAt: number | null;
 }
 
 export interface ContributionView {
@@ -35,32 +34,28 @@ export interface ContributionView {
   sources: string[];
   status: ContributionStatus;
   reviewNote: string | null;
-  createdAt: unknown;
-  updatedAt: unknown;
-  submittedAt: unknown;
-  decidedAt: unknown;
+  createdAt: number | null;
+  updatedAt: number | null;
+  submittedAt: number | null;
+  decidedAt: number | null;
 }
 
 /** Document de départ du Gardien connecté (temps réel). `null` si aucun départ n'a jamais été programmé. */
 export function useDeparture() {
   const { user } = useAuth();
   const uid = user?.uid ?? null;
-  const ref = useMemo(() => (uid ? doc(firestore(), "gdf_departures", uid) : null), [uid]);
-  return useLiveDoc<DepartureView>(ref);
+  return useLiveDoc<DepartureView>(uid ? P.departure(uid) : null);
 }
 
 /** Propositions du Gardien connecté, les plus récemment modifiées d'abord (tri côté client : pas d'index composite requis). */
 export function useMyContributions(enabled = true) {
   const { user } = useAuth();
   const uid = enabled && user ? user.uid : null;
-  const q = useMemo(() => (uid ? query(collection(firestore(), "gdf_contributions"), where("authorUid", "==", uid)) : null), [uid]);
-  const live = useLiveQuery<ContributionView>(q);
+  const live = useLiveQuery<ContributionView>(uid ? P.contributionsOf(uid) : null);
   const data = useMemo(
     () =>
       [...live.data].sort((a, b) => {
-        const av = (a.updatedAt as { toMillis?: () => number } | null)?.toMillis?.() ?? 0;
-        const bv = (b.updatedAt as { toMillis?: () => number } | null)?.toMillis?.() ?? 0;
-        return bv - av;
+        return (ms(b.updatedAt) ?? 0) - (ms(a.updatedAt) ?? 0);
       }),
     [live.data],
   );

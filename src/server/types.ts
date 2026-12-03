@@ -1,9 +1,9 @@
-import type { Timestamp } from "firebase-admin/firestore";
 import type { RequestStatus } from "@/domain/accreditation";
 import type { ContributionKind, ContributionStatus, ContributionCategory } from "@/domain/contribution";
 import type { Permission } from "@/domain/roles";
 import type { RetentionKey } from "@/domain/retention";
 
+/** Formes stockées dans Realtime Database. Horodatages = ms. Tableaux vides et null = absents. */
 export interface RequestDoc {
   id: string;
   applicantUid: string;
@@ -12,15 +12,15 @@ export interface RequestDoc {
   area: ContributionCategory;
   motivation: string;
   status: RequestStatus;
-  assigneeUid: string | null;
-  pause: { reason: string; kind: "clarification" | "hold"; at: Timestamp } | null;
-  clarification: { question: string; askedAt: Timestamp; response: string | null; respondedAt: Timestamp | null } | null;
-  decisionReason: string | null;
-  accreditationId: string | null;
-  provisioningError: string | null;
+  assigneeUid?: string;
+  pause?: { reason: string; kind: "clarification" | "hold"; at: number };
+  clarification?: { question: string; askedAt: number; response?: string; respondedAt?: number };
+  decisionReason?: string;
+  accreditationId?: string;
+  provisioningError?: string;
   version: number;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface MembershipDoc {
@@ -32,14 +32,14 @@ export interface MembershipDoc {
   permissions: Permission[];
   collection: string;
   status: "active" | "closed";
-  activatedAt: Timestamp;
-  closedAt: Timestamp | null;
-  onboarding: { done: string[]; updatedAt: Timestamp | null };
+  activatedAt: number;
+  closedAt?: number;
+  onboarding?: { done?: string[]; updatedAt?: number };
 }
 
 export interface ContributionDoc {
   id: string;
-  authorUid: string | null;
+  authorUid: string;
   authorAlias: string;
   title: string;
   description: string;
@@ -47,13 +47,13 @@ export interface ContributionDoc {
   category: ContributionCategory;
   year: number;
   kind: ContributionKind;
-  sources: string[];
+  sources?: string[];
   status: ContributionStatus;
-  reviewNote: string | null;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-  submittedAt: Timestamp | null;
-  decidedAt: Timestamp | null;
+  reviewNote?: string;
+  createdAt: number;
+  updatedAt: number;
+  submittedAt?: number;
+  decidedAt?: number;
 }
 
 export interface DepartureDoc {
@@ -61,12 +61,12 @@ export interface DepartureDoc {
   accreditationId: string;
   status: "scheduled" | "canceled" | "executed";
   initiatedBy: "self" | "staff";
-  initiatedReason: string | null;
-  closureAt: Timestamp;
+  initiatedReason?: string;
+  closureAt: number;
   retention: RetentionKey;
-  retentionUntil: Timestamp | null;
-  remindersSent: string[];
-  history: { type: string; at: Timestamp; by: "self" | "staff" | "system" }[];
-  createdAt: Timestamp;
-  executedAt: Timestamp | null;
+  retentionUntil?: number;
+  remindersSent?: string[];
+  history: { type: string; at: number; by: "self" | "staff" | "system" }[];
+  createdAt: number;
+  executedAt?: number;
 }

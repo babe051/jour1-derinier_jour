@@ -1,6 +1,5 @@
 "use client";
 
-import { collection, limit, orderBy, query } from "firebase/firestore";
 import { useMemo, useState } from "react";
 import { RETENTION_KEYS, RETENTION_OPTIONS, type RetentionKey } from "@/domain/retention";
 import { DEMO_COLLECTIONS } from "@/domain/collections";
@@ -10,7 +9,7 @@ import { Chip } from "@/components/ui/Status";
 import { fmtDate, ms, useLiveQuery } from "@/hooks/useLive";
 import { ApiError, api } from "@/lib/api";
 import { DEMO_MODE } from "@/lib/config";
-import { firestore } from "@/lib/firebase-client";
+import { P } from "@/domain/paths";
 import type { DepartureDoc, MembershipDoc } from "@/server/types";
 
 type Mem = MembershipDoc & { id: string };
@@ -103,12 +102,10 @@ function DepartureForm({ member, busy, error, onCancel, onSubmit }: { member: Me
 }
 
 export default function MembersPage() {
-  const memQ = useMemo(() => query(collection(firestore(), "gdf_memberships"), limit(200)), []);
-  const depQ = useMemo(() => query(collection(firestore(), "gdf_departures"), limit(200)), []);
-  const logQ = useMemo(() => query(collection(firestore(), "gdf_retention_log"), orderBy("at", "desc"), limit(50)), []);
-  const mems = useLiveQuery<Omit<Mem, "id">>(memQ);
-  const deps = useLiveQuery<Omit<Dep, "id">>(depQ);
-  const log = useLiveQuery<Omit<RetentionRow, "id">>(logQ);
+  const mems = useLiveQuery<Omit<Mem, "id">>(P.membershipsAll, { limit: 200 });
+  const deps = useLiveQuery<Omit<Dep, "id">>(P.departuresAll, { limit: 200 });
+  const logLive = useLiveQuery<Omit<RetentionRow, "id">>(P.retentionLog, { orderBy: "at", limit: 50 });
+  const log = useMemo(() => ({ ...logLive, data: [...logLive.data].reverse() }), [logLive]);
 
   const depByUid = useMemo(() => new Map(deps.data.map((d) => [d.id, d as Dep])), [deps.data]);
   const members = useMemo(() => [...mems.data].sort((a, b) => (ms(b.activatedAt) ?? 0) - (ms(a.activatedAt) ?? 0)) as Mem[], [mems.data]);
@@ -131,7 +128,7 @@ export default function MembersPage() {
     try {
       await api(`/curator/members/${m.uid}/departure`, { body: v });
       setScheduleFor(null);
-      setNotice({ kind: "ok", text: `Clôture programmée pour ${m.displayName} le ${fmtDate({ toMillis: () => v.closureAt })}.` });
+      setNotice({ kind: "ok", text: `Clôture programmée pour ${m.displayName} le ${fmtDate(v.closureAt)}.` });
     } catch (e) {
       setDialogError(e instanceof ApiError ? e.message : "Erreur inattendue.");
     } finally {

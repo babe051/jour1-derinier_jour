@@ -14,6 +14,7 @@ import {
   validateClosureDate,
   type RetentionKey,
 } from "@/domain/retention";
+import { arr } from "@/domain/paths";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { errMsg } from "@/features/espace/errors";
 import { BY_LABEL, HISTORY_LABEL, useDeparture, type DepartureView } from "@/features/espace/live";
@@ -59,12 +60,12 @@ const TABLE: { data: string; kept: string; why: string; deleted: string }[] = [
 ];
 
 function History({ d }: { d: DepartureView }) {
-  if (!d.history?.length) return null;
+  if (!arr(d.history).length) return null;
   return (
     <section aria-labelledby="hist-title">
       <h3 id="hist-title" style={{ fontSize: "1.1rem", marginBottom: "0.4rem" }}>Historique</h3>
       <ul className="history">
-        {[...d.history].reverse().map((h, i) => (
+        {[...arr(d.history)].reverse().map((h, i) => (
           <li key={`${h.type}-${i}`}>
             <time>{fmtDate(h.at)}</time>
             <span>{HISTORY_LABEL[h.type] ?? h.type} <span className="muted">({BY_LABEL[h.by] ?? h.by})</span></span>
@@ -247,7 +248,7 @@ export default function DepartPage() {
                 <dd>
                   <ul>
                     {REMINDER_OFFSETS.map((r) => (
-                      <li key={r.key}>{r.label} avant : {d.remindersSent?.includes(r.key) ? "envoyé" : "à venir"}</li>
+                      <li key={r.key}>{r.label} avant : {arr(d.remindersSent).includes(r.key) ? "envoyé" : "à venir"}</li>
                     ))}
                   </ul>
                 </dd>
@@ -368,7 +369,7 @@ export default function DepartPage() {
 
       <Dialog open={showSummary} title="Confirmer la fin de votre mission" onClose={() => setShowSummary(false)}>
         <dl className="stack">
-          <div><dt className="muted small">Clôture le</dt><dd><strong>{fmtDate({ toMillis: () => new Date(closure).getTime() })}</strong></dd></div>
+          <div><dt className="muted small">Clôture le</dt><dd><strong>{fmtDate(new Date(closure).getTime())}</strong></dd></div>
           <div><dt className="muted small">Conservation</dt><dd>{chosen.label}</dd></div>
           <div><dt className="muted small">Conséquence</dt><dd>Droits de contribution révoqués ; propositions approuvées anonymisées ; données personnelles supprimées selon l’option choisie.</dd></div>
         </dl>

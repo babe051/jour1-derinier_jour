@@ -3,7 +3,7 @@
 import {
   EmailAuthProvider,
   linkWithCredential,
-  onAuthStateChanged,
+  onIdTokenChanged,
   signInAnonymously,
   signInWithEmailAndPassword,
   signOut,
@@ -11,9 +11,9 @@ import {
   createUserWithEmailAndPassword,
   type User,
 } from "firebase/auth";
-import { doc } from "firebase/firestore";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { firebaseAuth, firestore } from "@/lib/firebase-client";
+import { firebaseAuth } from "@/lib/firebase-client";
+import { P } from "@/domain/paths";
 import { useLiveDoc } from "@/hooks/useLive";
 
 export interface MembershipView {
@@ -54,20 +54,21 @@ export function useAuth(): AuthCtx {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
+  const [, setTick] = useState(0);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(firebaseAuth(), (u) => {
+    // onIdTokenChanged : se redéclenche aussi après linkWithCredential (même objet User muté, isAnonymous passe à false).
+    const unsub = onIdTokenChanged(firebaseAuth(), (u) => {
       setUser(u);
+      setTick((t) => t + 1);
       setReady(true);
     });
     return unsub;
   }, []);
 
   const permanentUid = user && !user.isAnonymous ? user.uid : null;
-  const staffRef = useMemo(() => (permanentUid ? doc(firestore(), "gdf_staff", permanentUid) : null), [permanentUid]);
-  const memRef = useMemo(() => (permanentUid ? doc(firestore(), "gdf_memberships", permanentUid) : null), [permanentUid]);
-  const staff = useLiveDoc<Record<string, unknown>>(staffRef);
-  const mem = useLiveDoc<MembershipView>(memRef);
+  const staff = useLiveDoc<Record<string, unknown>>(permanentUid ? P.staff(permanentUid) : null);
+  const mem = useLiveDoc<MembershipView>(permanentUid ? P.membership(permanentUid) : null);
   const rolesReady = ready && (!permanentUid || (staff.status !== "loading" && mem.status !== "loading"));
 
   const ensureAnonymous = useCallback(async () => {
@@ -86,6 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await updateProfile(cur, { displayName });
       await cur.getIdToken(true);
       setUser(auth.currentUser);
+      setTick((t) => t + 1);
       return { linked: true };
     }
     const cred = await createUserWithEmailAndPassword(auth, email, password);
@@ -105,7 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user,
     isAnonymous: !!user?.isAnonymous,
     rolesReady,
-    isStaff: !!staff.data || (staff.status === "live" && staff.data !== null),
+    isStaff: !!staff.data,
     membership: mem.data,
     ensureAnonymous,
     register,

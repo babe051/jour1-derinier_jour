@@ -1,32 +1,31 @@
 "use client";
 
-import { collection, limit, orderBy, query, where } from "firebase/firestore";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Guard } from "@/components/Guard";
 import { LiveBadge, Field } from "@/components/ui/Field";
 import { RequestChip } from "@/components/ui/Status";
 import { RequestTimeline } from "@/components/ui/Timeline";
+import { P } from "@/domain/paths";
 import { STATUS_LABEL, currentResponsible, nextExpectedAction, type Actor, type RequestStatus } from "@/domain/accreditation";
 import { CATEGORY_LABEL, type ContributionCategory } from "@/domain/contribution";
 import { DEMO_COLLECTIONS } from "@/domain/collections";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useAnnounce } from "@/features/shared/Announcer";
 import { useNotifications } from "@/features/shared/useNotifications";
-import { fmtDate, useLiveQuery } from "@/hooks/useLive";
+import { fmtDate, ms, useLiveDoc, useLiveQuery } from "@/hooks/useLive";
 import { ApiError, api } from "@/lib/api";
-import { firestore } from "@/lib/firebase-client";
 
 interface RequestView {
   collection: string;
   area: ContributionCategory;
   status: RequestStatus;
-  pause: { reason: string; kind: "clarification" | "hold"; at: unknown } | null;
-  clarification: { question: string; askedAt: unknown; response: string | null; respondedAt: unknown } | null;
+  pause: { reason: string; kind: "clarification" | "hold"; at: number | null } | null;
+  clarification: { question: string; askedAt: number | null; response: string | null; respondedAt: number | null } | null;
   decisionReason: string | null;
   accreditationId: string | null;
-  createdAt: unknown;
-  updatedAt: unknown;
+  createdAt: number | null;
+  updatedAt: number | null;
 }
 interface EventView {
   from: RequestStatus | null;
@@ -34,7 +33,7 @@ interface EventView {
   actor: Actor;
   reason: string | null;
   note: string | null;
-  at: unknown;
+  at: number | null;
 }
 
 const ACTOR_LABEL: Record<Actor, string> = { applicant: "Vous", curator: "Un conservateur", system: "Le système" };
@@ -115,19 +114,12 @@ function Tracking() {
   const announce = useAnnounce();
   const uid = user?.uid ?? null;
 
-  const rq = useMemo(
-    () => (uid ? query(collection(firestore(), "gdf_requests"), where("applicantUid", "==", uid), orderBy("createdAt", "desc"), limit(1)) : null),
-    [uid],
-  );
-  const live = useLiveQuery<RequestView>(rq);
-  const req = live.data[0] ?? null;
-  const reqId = req?.id ?? null;
-
-  const eq = useMemo(
-    () => (reqId ? query(collection(firestore(), "gdf_requests", reqId, "events"), where("visibility", "==", "applicant"), orderBy("at", "asc")) : null),
-    [reqId],
-  );
-  const events = useLiveQuery<EventView>(eq);
+  const userDoc = useLiveDoc<{ activeRequestId?: string; lastRequestId?: string }>(uid ? P.user(uid) : null);
+  const reqId = userDoc.data?.activeRequestId ?? userDoc.data?.lastRequestId ?? null;
+  const rlive = useLiveDoc<RequestView>(reqId ? P.request(reqId) : null);
+  const req = rlive.data;
+  const live = userDoc.status === "error" ? userDoc : userDoc.status === "loading" || (reqId && rlive.status === "loading") ? { ...rlive, status: "loading" as const } : rlive;
+  const events = useLiveQuery<EventView>(reqId ? P.requestEvents(reqId) : null, { orderBy: "at" });
 
   const notifs = useNotifications();
   const related = notifs.data.filter((n) => n.link.startsWith("/demande")).slice(0, 5);
@@ -279,7 +271,7 @@ function Tracking() {
                 <ol className="history" aria-label="Historique de votre demande">
                   {events.data.map((ev) => (
                     <li key={ev.id}>
-                      <time dateTime={new Date((ev.at as { toMillis?: () => number } | null)?.toMillis?.() ?? 0).toISOString()}>{fmtDate(ev.at)}</time>
+                      <time dateTime={new Date(ms(ev.at) ?? 0).toISOString()}>{fmtDate(ev.at)}</time>
                       <div>
                         <strong>{ev.note ?? STATUS_LABEL[ev.to]}</strong>
                         {ev.reason && <p className="muted" style={{ whiteSpace: "pre-wrap" }}>{ev.reason}</p>}

@@ -1,13 +1,14 @@
 import type { Deps } from "./deps";
-import { C } from "./collections";
 import { forbidden, unauthorized } from "./errors";
 import type { MembershipDoc } from "./types";
+import { P } from "@/domain/paths";
 import type { Principal, Permission } from "@/domain/roles";
 import { hasPermission, isCurator, isActiveContributor } from "@/domain/roles";
+import { read } from "./rt";
 
 /**
  * Authentification (Firebase prouve l'identité) puis résolution des rôles côté serveur
- * (documents gdf_staff / gdf_memberships, non modifiables par le client).
+ * (nœuds gdf/staff et gdf/memberships, non modifiables par le client : règles RTDB).
  */
 export async function principalFromToken(deps: Deps, idToken: string): Promise<Principal> {
   let decoded;
@@ -20,16 +21,12 @@ export async function principalFromToken(deps: Deps, idToken: string): Promise<P
 }
 
 export async function resolvePrincipal(deps: Deps, uid: string, isAnonymous: boolean): Promise<Principal> {
-  const [staff, membership] = await Promise.all([
-    deps.db.collection(C.staff).doc(uid).get(),
-    deps.db.collection(C.memberships).doc(uid).get(),
-  ]);
-  const m = membership.data() as MembershipDoc | undefined;
+  const [staff, m] = await Promise.all([read(deps.db, P.staff(uid)), read<MembershipDoc>(deps.db, P.membership(uid))]);
   return {
     uid,
     isAnonymous,
-    staffRole: staff.exists ? "curator" : null,
-    membership: m ? { status: m.status, permissions: m.permissions } : null,
+    staffRole: staff ? "curator" : null,
+    membership: m ? { status: m.status, permissions: m.permissions ? Object.values(m.permissions) : [] } : null,
   };
 }
 

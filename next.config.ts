@@ -6,6 +6,7 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const nextConfig: NextConfig = {
   basePath,
   reactStrictMode: true,
+  allowedDevOrigins: ["127.0.0.1", "localhost"],
   serverExternalPackages: ["firebase-admin"],
   poweredByHeader: false,
   async headers() {

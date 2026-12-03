@@ -1,6 +1,5 @@
 "use client";
 
-import { collection, doc, orderBy, query } from "firebase/firestore";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -13,7 +12,7 @@ import { RequestChip } from "@/components/ui/Status";
 import { RequestTimeline } from "@/components/ui/Timeline";
 import { fmtDate, ms, useLiveDoc, useLiveQuery } from "@/hooks/useLive";
 import { ApiError, api } from "@/lib/api";
-import { firestore } from "@/lib/firebase-client";
+import { P, arr } from "@/domain/paths";
 import type { MembershipDoc, RequestDoc } from "@/server/types";
 
 type Action = "start_review" | "set_pending" | "pause" | "request_info" | "approve" | "reject" | "resume";
@@ -145,17 +144,23 @@ function ActionForm({ def, busy, error, onCancel, onSubmit }: { def: ActionDef; 
 
 export default function RequestDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const reqRef = useMemo(() => (id ? doc(firestore(), "gdf_requests", id) : null), [id]);
-  const evQuery = useMemo(() => (id ? query(collection(firestore(), "gdf_requests", id, "events"), orderBy("at", "asc")) : null), [id]);
-  const req = useLiveDoc<Omit<RequestDoc, "id">>(reqRef);
-  const events = useLiveQuery<{ from: RequestStatus | null; to: RequestStatus; actor: string; reason: string | null; note: string | null; visibility: "applicant" | "staff"; at: unknown }>(evQuery);
+  const req = useLiveDoc<Omit<RequestDoc, "id">>(id ? P.request(id) : null);
+  type Ev = { from: RequestStatus | null; to: RequestStatus; actor: string; reason: string | null; note: string | null; at: unknown };
+  const pubEv = useLiveQuery<Ev>(id ? P.requestEvents(id) : null, { orderBy: "at" });
+  const staffEv = useLiveQuery<Ev>(id ? P.requestStaffEvents(id) : null, { orderBy: "at" });
+  const events = useMemo(() => {
+    const status = pubEv.status === "error" || staffEv.status === "error" ? "error" : pubEv.status === "loading" || staffEv.status === "loading" ? "loading" : "live";
+    const data = [
+      ...pubEv.data.map((e) => ({ ...e, key: `a-${e.id}`, visibility: "applicant" as const })),
+      ...staffEv.data.map((e) => ({ ...e, key: `s-${e.id}`, visibility: "staff" as const })),
+    ].sort((x, y) => (ms(x.at) ?? 0) - (ms(y.at) ?? 0));
+    return { status, error: pubEv.error ?? staffEv.error, data };
+  }, [pubEv, staffEv]);
 
   const r = req.data;
   const isActive = r?.status === "active";
-  const memRef = useMemo(() => (r && isActive ? doc(firestore(), "gdf_memberships", r.applicantUid) : null), [r, isActive]);
-  const sumRef = useMemo(() => (r && isActive ? doc(firestore(), "gdf_summaries", id) : null), [r, isActive, id]);
-  const mem = useLiveDoc<Omit<MembershipDoc, "uid">>(memRef);
-  const sum = useLiveDoc<{ accreditationId: string; role: string; permissions: string[]; collection: string; activatedAt: unknown; nextSteps: string[] }>(sumRef);
+  const mem = useLiveDoc<Omit<MembershipDoc, "uid">>(r && isActive ? P.membership(r.applicantUid) : null);
+  const sum = useLiveDoc<{ accreditationId: string; role: string; permissions: string[]; collection: string; activatedAt: unknown; nextSteps: string[] }>(r && isActive ? P.summary(id) : null);
 
   const [active, setActive] = useState<ActionDef | null>(null);
   const [busy, setBusy] = useState(false);
@@ -329,14 +334,14 @@ export default function RequestDetailPage() {
                 <div>
                   <dt className="small muted">Récapitulatif remis au candidat</dt>
                   <dd>
-                    {sum.data.role} · {sum.data.permissions.length} permissions · collection {sum.data.collection}
+                    {sum.data.role} · {arr(sum.data.permissions).length} permissions · collection {sum.data.collection}
                   </dd>
                 </div>
                 <div>
                   <dt className="small muted">Prochaines étapes indiquées</dt>
                   <dd>
                     <ul>
-                      {sum.data.nextSteps.map((s) => (
+                      {arr(sum.data.nextSteps).map((s) => (
                         <li key={s}>{s}</li>
                       ))}
                     </ul>
@@ -411,7 +416,7 @@ export default function RequestDetailPage() {
         ) : (
           <ol className="history" aria-label="Évènements de la demande, du plus ancien au plus récent">
             {events.data.map((e) => (
-              <li key={e.id}>
+              <li key={e.key}>
                 <time dateTime={ms(e.at) ? new Date(ms(e.at)!).toISOString() : undefined}>{fmtDate(e.at, { dateStyle: "medium", timeStyle: "short" })}</time>
                 <div>
                   <p>

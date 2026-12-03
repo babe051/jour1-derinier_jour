@@ -1,14 +1,14 @@
-import { Timestamp, type Firestore } from "firebase-admin/firestore";
+import type { Database } from "firebase-admin/database";
 import type { Auth } from "firebase-admin/auth";
+import { P } from "@/domain/paths";
 import { DEFAULT_CLOSURE_WINDOW, DEMO_CLOSURE_WINDOW, type ClosureWindow } from "@/domain/retention";
 import { adminAuth, adminDb } from "./admin";
-import { C } from "./collections";
 
 export type Ownership = "shared" | "exclusive";
 
 /** Dépendances injectables : horloge, base, auth. Les tests et le worker utilisent la MÊME logique. */
 export interface Deps {
-  db: Firestore;
+  db: Database;
   auth: Auth;
   now: () => number;
   ownership: Ownership;
@@ -17,13 +17,11 @@ export interface Deps {
   faults?: { provisioning?: (requestId: string) => void };
 }
 
-export const ts = (deps: Deps, ms = deps.now()) => Timestamp.fromMillis(ms);
-
 export function isEmulator(): boolean {
-  return !!process.env.FIRESTORE_EMULATOR_HOST;
+  return !!process.env.FIREBASE_DATABASE_EMULATOR_HOST;
 }
 
-/** Démo accélérée : uniquement si GDF_DEMO_MODE=true ET émulateur Firestore (jamais en production). */
+/** Démo accélérée : uniquement si GDF_DEMO_MODE=true ET émulateur (jamais sur la base de production). */
 export function demoClockEnabled(): boolean {
   return process.env.GDF_DEMO_MODE === "true" && isEmulator();
 }
@@ -31,10 +29,7 @@ export function demoClockEnabled(): boolean {
 export async function getDeps(): Promise<Deps> {
   const db = adminDb();
   let offset = 0;
-  if (demoClockEnabled()) {
-    const snap = await db.collection(C.system).doc("clock").get();
-    offset = Number(snap.data()?.offsetMs ?? 0) || 0;
-  }
+  if (demoClockEnabled()) offset = Number((await db.ref(P.system("clock")).get()).val()?.offsetMs ?? 0) || 0;
   return {
     db,
     auth: adminAuth(),

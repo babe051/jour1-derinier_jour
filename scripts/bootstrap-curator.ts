@@ -4,12 +4,12 @@
  *   npm run bootstrap:curator -- <email> [--confirm-production]
  *
  * - Le compte Firebase Auth doit déjà exister (l'utilisateur s'est connecté au moins une fois).
- * - Écrit gdf_staff/{uid} via Firebase Admin (les règles Firestore interdisent toute écriture cliente).
- * - Hors émulateur : exige FIREBASE_PROJECT_ID, des identifiants explicites
+ * - Écrit gdf/staff/{uid} dans la Realtime Database via Firebase Admin (les règles interdisent toute écriture cliente).
+ * - Hors émulateur (projet réel, ex. jour1-derinier-jour) : exige FIREBASE_PROJECT_ID, des identifiants explicites
  *   (GOOGLE_APPLICATION_CREDENTIALS ou FIREBASE_SERVICE_ACCOUNT_JSON) ET le drapeau --confirm-production.
  */
 import { adminAuth, adminDb } from "../src/server/admin";
-import { C } from "../src/server/collections";
+import { P } from "../src/domain/paths";
 
 function fail(msg: string): never {
   console.error(`Erreur : ${msg}`);
@@ -24,10 +24,10 @@ async function main() {
     fail("usage : npm run bootstrap:curator -- <email> [--confirm-production]");
   }
 
-  const emulated = !!process.env.FIRESTORE_EMULATOR_HOST && !!process.env.FIREBASE_AUTH_EMULATOR_HOST;
+  const emulated = !!process.env.FIREBASE_DATABASE_EMULATOR_HOST && !!process.env.FIREBASE_AUTH_EMULATOR_HOST;
   if (!emulated) {
-    if (!!process.env.FIRESTORE_EMULATOR_HOST !== !!process.env.FIREBASE_AUTH_EMULATOR_HOST) {
-      fail("FIRESTORE_EMULATOR_HOST et FIREBASE_AUTH_EMULATOR_HOST doivent être définis ensemble (ou aucun des deux).");
+    if (!!process.env.FIREBASE_DATABASE_EMULATOR_HOST !== !!process.env.FIREBASE_AUTH_EMULATOR_HOST) {
+      fail("FIREBASE_DATABASE_EMULATOR_HOST et FIREBASE_AUTH_EMULATOR_HOST doivent être définis ensemble (ou aucun des deux).");
     }
     const hasCreds = !!process.env.GOOGLE_APPLICATION_CREDENTIALS || !!process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
     if (!process.env.FIREBASE_PROJECT_ID || !hasCreds) {
@@ -50,13 +50,13 @@ async function main() {
   }
   if (user.disabled) fail(`le compte « ${email} » est désactivé.`);
 
-  const ref = adminDb().collection(C.staff).doc(user.uid);
+  const ref = adminDb().ref(P.staff(user.uid));
   const existing = await ref.get();
-  if (existing.exists) {
+  if (existing.exists()) {
     console.log(`${email} (${user.uid}) est déjà conservateur : rien à faire.`);
     return;
   }
-  await ref.set({ role: "curator", displayName: user.displayName || email.split("@")[0], email, createdAt: new Date(), createdBy: "bootstrap-curator" });
+  await ref.set({ role: "curator", displayName: user.displayName || email.split("@")[0] });
   console.log(`${email} (${user.uid}) est maintenant conservateur.`);
 }
 

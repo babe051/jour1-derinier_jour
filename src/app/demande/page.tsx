@@ -1,19 +1,18 @@
 "use client";
 
-import { collection, limit, orderBy, query, where } from "firebase/firestore";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Guard } from "@/components/Guard";
 import { Field } from "@/components/ui/Field";
 import { CONTRIBUTION_CATEGORIES, CATEGORY_LABEL } from "@/domain/contribution";
 import { DEMO_COLLECTIONS } from "@/domain/collections";
+import { P } from "@/domain/paths";
 import { isOpenStatus, type RequestStatus } from "@/domain/accreditation";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useAnnounce } from "@/features/shared/Announcer";
-import { useLiveQuery } from "@/hooks/useLive";
+import { useLiveDoc } from "@/hooks/useLive";
 import { ApiError, api } from "@/lib/api";
-import { firestore } from "@/lib/firebase-client";
 
 type FieldName = "displayName" | "collection" | "area" | "motivation";
 const MOTIVATION_MIN = 30;
@@ -25,12 +24,10 @@ function ApplicationForm() {
   const { user, membership } = useAuth();
   const uid = user?.uid ?? null;
 
-  const q = useMemo(
-    () => (uid ? query(collection(firestore(), "gdf_requests"), where("applicantUid", "==", uid), orderBy("createdAt", "desc"), limit(1)) : null),
-    [uid],
-  );
-  const live = useLiveQuery<{ status: RequestStatus }>(q);
-  const latest = live.data[0] ?? null;
+  const userDoc = useLiveDoc<{ activeRequestId?: string; lastRequestId?: string }>(uid ? P.user(uid) : null);
+  const reqId = userDoc.data?.activeRequestId ?? userDoc.data?.lastRequestId ?? null;
+  const live = useLiveDoc<{ status: RequestStatus }>(reqId ? P.request(reqId) : null);
+  const latest = live.data;
   const hasOpen = !!latest && isOpenStatus(latest.status);
 
   const [displayName, setDisplayName] = useState(user?.displayName ?? "");
