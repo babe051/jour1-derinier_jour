@@ -20,3 +20,18 @@ functions/node_modules/
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
+
+# sandbox/home dotfiles injected in cwd
+/.*rc
+/.bash_profile
+/.profile
+/.zprofile
+/.gitconfig
+/.gitmodules
+/.idea
+/.vscode
+/.mcp.json
+/.ripgreprc
+/.claude/
+/firebase_env.txt
+/prompt.md
