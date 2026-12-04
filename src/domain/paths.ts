@@ -39,6 +39,15 @@ export const P = {
   summariesAll: "gdf/summaries",
   summary: (requestId: string) => `gdf/summaries/${requestId}`,
   retentionLog: "gdf/retentionLog",
+  /** Transferts de responsabilité (serveur seul) : gdf/transfers/{id}. Opérationnel, effacé avec les parties. */
+  transfersAll: "gdf/transfers",
+  transfer: (id: string) => `gdf/transfers/${id}`,
+  /** File de reprise : responsabilités sans titulaire après une clôture (administrateurs en lecture). */
+  recoveryAll: "gdf/recoveryQueue",
+  recovery: (id: string) => `gdf/recoveryQueue/${id}`,
+  /** Journal d'audit pseudonyme, ajout seul (administrateurs en lecture). */
+  auditAll: "gdf/audit",
+  audit: (id: string) => `gdf/audit/${id}`,
   system: (k: string) => `gdf/system/${k}`,
 } as const;
 

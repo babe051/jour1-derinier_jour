@@ -5,6 +5,7 @@ export function SiteFooter() {
   return (
     <footer className="gf">
       <div className="gf__inner">
+        <p className="gf__years" aria-hidden="true">2006<i>→</i>2046</p>
         <p>
           <strong>Les Gardiens du Futur</strong> · portail des contributeurs du musée des réussites de l&rsquo;Humanité (2006–2046). Le musée reste{" "}
           <strong>ouvert à toutes et tous, sans compte</strong>.

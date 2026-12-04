@@ -104,7 +104,7 @@ export default function QueuePage() {
             <p>{data.length === 0 ? "Aucune demande pour le moment. Les nouvelles candidatures apparaîtront ici automatiquement." : "Aucune demande ne correspond à ce filtre."}</p>
           </div>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" role="region" aria-label="Demandes d'accréditation" tabIndex={0}>
             <table className="data">
               <caption>Demandes d&apos;accréditation, de la plus récente à la plus ancienne</caption>
               <thead>

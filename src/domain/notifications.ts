@@ -19,6 +19,11 @@ export const NOTIFICATION_TYPES = [
   "retention_completed",
   "contribution_submitted",
   "contribution_decision",
+  "continuity_overdue",
+  "continuity_escalated",
+  "responsibility_received",
+  "responsibility_transferred",
+  "recovery_queued",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

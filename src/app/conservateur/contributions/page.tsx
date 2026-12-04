@@ -192,7 +192,7 @@ export default function ContributionsPage() {
             <p>{visible.length === 0 ? "Aucune proposition soumise pour le moment." : "Aucune proposition ne correspond à ce filtre."}</p>
           </div>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" role="region" aria-label="Propositions soumises" tabIndex={0}>
             <table className="data">
               <caption>Propositions soumises, de la plus récemment modifiée à la plus ancienne</caption>
               <thead>

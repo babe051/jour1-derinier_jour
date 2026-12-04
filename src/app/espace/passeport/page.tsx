@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useDeparture } from "@/features/espace/live";
 import { GuardianPass, derivePassStatus } from "@/features/pass/GuardianPass";
+import { LifePass } from "@/features/pass/LifePass";
 
 export default function PasseportPage() {
   const { membership } = useAuth();
@@ -26,6 +27,7 @@ export default function PasseportPage() {
           activatedAt={membership.activatedAt}
           status={status}
         />
+        <LifePass />
         <div className="row">
           <button type="button" className="btn btn--primary" onClick={() => window.print()}>Imprimer le passeport</button>
           <Link className="btn btn--ghost" href="/espace/activation">Voir le récapitulatif d’activation</Link>

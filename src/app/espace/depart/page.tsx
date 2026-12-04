@@ -18,6 +18,7 @@ import { arr } from "@/domain/paths";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { errMsg } from "@/features/espace/errors";
 import { BY_LABEL, HISTORY_LABEL, useDeparture, type DepartureView } from "@/features/espace/live";
+import { ContinuityMeter, ImpactPanel } from "@/features/continuity/ImpactPanel";
 import { ExportDataButton } from "@/features/shared/ExportDataButton";
 import { useAnnounce } from "@/features/shared/Announcer";
 import { fmtDate, ms } from "@/hooks/useLive";
@@ -211,6 +212,13 @@ export default function DepartPage() {
                 </div>
               </dl>
             ) : null}
+            {d?.continuity ? (
+              <div className="stack">
+                <h3>Continuité de votre travail à la clôture</h3>
+                <ContinuityMeter percent={d.continuity.percent} reassigned={d.continuity.reassigned} total={d.continuity.total} />
+                {d.continuity.unresolved > 0 ? <p className="hint">{d.continuity.unresolved} responsabilité(s) n&apos;avaient pas été transférées : elles sont en file de reprise, un administrateur les réaffecte. Votre clôture n&apos;a pas été retardée.</p> : null}
+              </div>
+            ) : null}
             {immediate ? <p className="notice notice--ok" role="status">Effacement immédiat demandé : vos données seront supprimées au prochain passage du traitement automatique.</p> : null}
             {errorBlock}
             <div className="row">
@@ -264,6 +272,7 @@ export default function DepartPage() {
               </button>
             </div>
           </section>
+          <ImpactPanel closureAt={d.closureAt} retention={d.retention} />
           <History d={d} />
         </div>
         <Dialog open={showCancel} title="Annuler votre départ ?" onClose={() => setShowCancel(false)}>
@@ -294,7 +303,7 @@ export default function DepartPage() {
             <li>Le musée public reste ouvert à toutes et tous, sans compte.</li>
             <li>Vos propositions approuvées restent au musée, anonymisées sous « Ancien·ne Gardien·ne ».</li>
           </ul>
-          <div className="table-wrap">
+          <div className="table-wrap" role="region" aria-label="Données concernées par votre départ" tabIndex={0}>
             <table className="data">
               <caption>Données concernées par votre départ</caption>
               <thead>
@@ -313,6 +322,8 @@ export default function DepartPage() {
             </table>
           </div>
         </section>
+
+        <ImpactPanel closureAt={Number.isFinite(new Date(closure).getTime()) ? new Date(closure).getTime() : null} retention={retention} />
 
         <form
           className="form"

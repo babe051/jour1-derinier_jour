@@ -13,13 +13,14 @@ import { AuthProvider } from "@/features/auth/AuthProvider";
 import { AnnouncerProvider } from "@/features/shared/Announcer";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { PageTransition } from "@/components/PageTransition";
 import { VoiceReader } from "@/features/voice/VoiceReader";
 
 export const metadata: Metadata = {
   title: { default: "Les Gardiens du Futur — portail des contributeurs du musée", template: "%s · Les Gardiens du Futur" },
   description: "Devenez Gardien du Futur : contribuez au musée des réussites de l'Humanité (2006–2046). Demande d'accréditation suivie en temps réel.",
 };
-export const viewport: Viewport = { themeColor: "#0b0b0f", colorScheme: "dark", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#0d0d22", colorScheme: "dark", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -28,7 +29,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <AnnouncerProvider>
           <AuthProvider>
             <SiteHeader />
-            <main id="contenu" tabIndex={-1}>{children}</main>
+            <main id="contenu" tabIndex={-1}><PageTransition>{children}</PageTransition></main>
             <SiteFooter />
             <VoiceReader />
           </AuthProvider>

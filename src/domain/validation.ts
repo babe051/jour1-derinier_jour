@@ -2,6 +2,7 @@ import { z } from "zod";
 import { CONTRIBUTION_CATEGORIES, CONTRIBUTION_KINDS, MUSEUM_YEAR_MAX, MUSEUM_YEAR_MIN } from "./contribution";
 import { RETENTION_KEYS } from "./retention";
 import { isPlausibleEmail, normalizeEmail } from "./manager";
+import { RESPONSIBILITY_KINDS } from "./continuity";
 
 const clean = (max: number, min = 1) =>
   z
@@ -70,6 +71,26 @@ export const staffDepartureSchema = z.object({
   closureAt: z.number().int().positive(),
   retention: z.enum(RETENTION_KEYS as [string, ...string[]]).default("standard"),
   reason: clean(500, 3),
+});
+
+export const transferSchema = z.object({
+  kind: z.enum(RESPONSIBILITY_KINDS),
+  refId: z.string().regex(/^[A-Za-z0-9_-]{4,64}$/, "Référence invalide."),
+  /** Numéro d'accréditation, adresse e-mail ou identifiant d'administrateur selon le type. */
+  to: clean(254, 3),
+  confirm: z.literal(true, { error: "Confirmez explicitement le transfert." }),
+});
+export type TransferBody = z.infer<typeof transferSchema>;
+
+export const impactQuerySchema = z.object({
+  uid: z.string().regex(/^[A-Za-z0-9_-]{6,128}$/).optional(),
+  closureAt: z.coerce.number().int().positive().optional(),
+  retention: z.enum(RETENTION_KEYS as [string, ...string[]]).optional(),
+});
+
+export const successorsQuerySchema = z.object({
+  kind: z.enum(RESPONSIBILITY_KINDS),
+  from: z.string().regex(/^[A-Za-z0-9_-]{6,128}$/).optional(),
 });
 
 export function formatZodError(e: z.ZodError): string {

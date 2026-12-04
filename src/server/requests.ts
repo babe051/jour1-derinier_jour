@@ -9,13 +9,14 @@ import type { Deps } from "./deps";
 import { badRequest, conflict, forbidden, notFound } from "./errors";
 import { curatorUids, notify, toCurators, type DraftWithSubject } from "./notify";
 import { managerActivationCopy } from "@/domain/manager";
-import { lookupUidByEmail, managerUidsForRequest, syncManager } from "./recipients";
+import { audit } from "./audit";
+import { lookupUidByEmail, managerUidsForRequest, reviewerRecipients, syncManager } from "./recipients";
 import { createIfAbsent, multi, read, tx, write } from "./rt";
 import type { MembershipDoc, RequestDoc } from "./types";
 
 export type EventVisibility = "applicant" | "staff";
 
-async function logEvent(
+export async function logEvent(
   deps: Deps,
   requestId: string,
   e: { from: RequestStatus | null; to: RequestStatus; actor: Actor; actorUid: string | null; reason?: string; visibility?: EventVisibility; note?: string },
@@ -86,6 +87,16 @@ const ACTION_TARGET: Record<Exclude<DecisionInput["action"], "request_info">, Re
   resume: "under_review",
 };
 
+const DECISION_LABEL: Record<string, string> = {
+  start_review: "Prise en charge",
+  set_pending: "Mise en attente de décision",
+  pause: "Mise en pause",
+  request_info: "Informations demandées",
+  resume: "Reprise de l'examen",
+  approve: "Approbation",
+  reject: "Refus",
+};
+
 export async function decideRequest(deps: Deps, p: Principal, requestId: string, input: DecisionInput): Promise<{ status: RequestStatus }> {
   requireCurator(p);
   const to: RequestStatus = input.action === "request_info" ? "paused" : ACTION_TARGET[input.action];
@@ -153,6 +164,14 @@ export async function decideRequest(deps: Deps, p: Principal, requestId: string,
     reason,
     note: input.action === "set_pending" ? "Dossier laissé en attente de décision" : undefined,
   });
+  await audit(deps, {
+    type: "request_decision",
+    actorRole: "curator",
+    actorRef: p.uid,
+    requestId,
+    detail: `${DECISION_LABEL[input.action] ?? input.action} (${prev.status} vers ${to}).`,
+    dedup: `decision_${requestId}_${v}`,
+  });
   if (input.action === "reject") await tx<Record<string, unknown>>(deps.db, P.user(r.applicantUid), (cur) => {
     const next = { ...(cur ?? {}), updatedAt: now };
     delete (next as Record<string, unknown>).activeRequestId;
@@ -178,7 +197,7 @@ export async function respondToClarification(deps: Deps, p: Principal, requestId
   });
   const r = value as RequestDoc;
   await logEvent(deps, requestId, { from: "paused", to: "paused", actor: "applicant", actorUid: p.uid, note: "Réponse du candidat", reason: response });
-  const targets = r.assigneeUid ? [r.assigneeUid] : await curatorUids(deps);
+  const targets = await reviewerRecipients(deps, r.assigneeUid);
   await notify(
     deps,
     toCurators(targets, { type: "info_response_received", dedupKey: `info_response:${requestId}:${r.version}`, title: "Réponse du candidat reçue", body: `${r.displayName} a répondu à votre demande d'informations.`, link: `/conservateur/demandes/${requestId}`, important: true }, r.applicantUid),
@@ -222,7 +241,7 @@ export async function provisionMembership(deps: Deps, requestId: string): Promis
       await createIfAbsent(deps.db, P.membership(r.applicantUid), m);
     }
     const curators = await curatorUids(deps);
-    const recipients = r.assigneeUid ? [r.assigneeUid] : curators;
+    const recipients = await reviewerRecipients(deps, r.assigneeUid);
     // Le responsable est re-résolu ici : son compte a pu être créé après le dépôt de la demande.
     const managers = await managerUidsForRequest(deps, requestId);
     await createIfAbsent(deps.db, P.summary(requestId), {

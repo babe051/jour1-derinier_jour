@@ -9,6 +9,7 @@ const TABS = [
   { href: "/conservateur", label: "Demandes", match: (p: string) => p === "/conservateur" || p.startsWith("/conservateur/demandes") },
   { href: "/conservateur/contributions", label: "Contributions", match: (p: string) => p.startsWith("/conservateur/contributions") },
   { href: "/conservateur/membres", label: "Membres & départs", match: (p: string) => p.startsWith("/conservateur/membres") },
+  { href: "/conservateur/continuite", label: "Continuité", match: (p: string) => p.startsWith("/conservateur/continuite") },
 ];
 
 export default function AdministrateurLayout({ children }: { children: ReactNode }) {

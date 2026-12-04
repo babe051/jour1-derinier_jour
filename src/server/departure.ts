@@ -4,6 +4,7 @@ import type { Principal } from "@/domain/roles";
 import { requireCurator, requirePermission } from "./auth";
 import type { Deps } from "./deps";
 import { badRequest, conflict, forbidden, notFound } from "./errors";
+import { audit } from "./audit";
 import { curatorUids, notify, toCurators } from "./notify";
 import { managerDepartureCanceledCopy, managerDepartureScheduledCopy } from "@/domain/manager";
 import { managerContextForMember, managerUidsForRequest } from "./recipients";
@@ -12,7 +13,7 @@ import type { DepartureDoc, MembershipDoc } from "./types";
 
 const fmt = (ms: number) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" }).format(new Date(ms));
 
-async function schedule(deps: Deps, uid: string, by: "self" | "staff", closureAt: number, retention: RetentionKey, reason: string | null): Promise<void> {
+async function schedule(deps: Deps, uid: string, by: "self" | "staff", closureAt: number, retention: RetentionKey, reason: string | null, actorUid: string): Promise<void> {
   const v = validateClosureDate(closureAt, deps.now(), deps.closureWindow);
   if (!v.ok) throw badRequest(v.error);
   const m = await read<MembershipDoc>(deps.db, P.membership(uid));
@@ -33,6 +34,14 @@ async function schedule(deps: Deps, uid: string, by: "self" | "staff", closureAt
     };
     if (reason) doc.initiatedReason = reason;
     return doc;
+  });
+  await audit(deps, {
+    type: "departure_scheduled",
+    actorRole: by === "self" ? "member" : "curator",
+    actorRef: by === "self" ? m.accreditationId : actorUid,
+    subjectRef: m.accreditationId,
+    detail: `Clôture programmée pour le ${fmt(closureAt)} (conservation : ${RETENTION_OPTIONS[retention].label}).`,
+    dedup: `departure_scheduled_${m.accreditationId}_${closureAt}`,
   });
   const curators = await curatorUids(deps);
   const when = fmt(closureAt);
@@ -55,13 +64,13 @@ async function schedule(deps: Deps, uid: string, by: "self" | "staff", closureAt
 
 export async function scheduleOwnDeparture(deps: Deps, p: Principal, closureAt: number, retention: RetentionKey): Promise<void> {
   requirePermission(p, "membership:schedule_departure");
-  await schedule(deps, p.uid, "self", closureAt, retention, null);
+  await schedule(deps, p.uid, "self", closureAt, retention, null, p.uid);
 }
 
 export async function scheduleStaffDeparture(deps: Deps, p: Principal, targetUid: string, closureAt: number, retention: RetentionKey, reason: string): Promise<void> {
   requireCurator(p);
   if (targetUid === p.uid) throw forbidden("Un administrateur ne peut pas se clôturer lui-même par cette voie.");
-  await schedule(deps, targetUid, "staff", closureAt, retention, reason);
+  await schedule(deps, targetUid, "staff", closureAt, retention, reason, p.uid);
 }
 
 /** Annulation possible avant l'exécution : par le Gardien lui-même ou par un administrateur. */
@@ -75,6 +84,14 @@ export async function cancelDeparture(deps: Deps, p: Principal, targetUid: strin
     return { ...d, status: "canceled", history: [...Object.values(d.history ?? {}), { type: "canceled", at: deps.now(), by }] };
   });
   const d = value as DepartureDoc;
+  await audit(deps, {
+    type: "departure_canceled",
+    actorRole: by === "self" ? "member" : "curator",
+    actorRef: by === "self" ? d.accreditationId : p.uid,
+    subjectRef: d.accreditationId,
+    detail: "Départ annulé avant la clôture : l'accréditation reste active.",
+    dedup: `departure_canceled_${d.accreditationId}_${d.closureAt}`,
+  });
   const curators = await curatorUids(deps);
   const mgr = await managerContextForMember(deps, targetUid);
   await notify(deps, [

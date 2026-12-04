@@ -20,7 +20,7 @@ const STATE_ICON: Record<StageState, React.ReactNode> = {
 export function RequestTimeline({ status }: { status: RequestStatus }) {
   const steps = buildTimeline(status);
   return (
-    <ol className="timeline" aria-label="Avancement de la demande">
+    <ol className="timeline timeline--h" aria-label="Avancement de la demande">
       {steps.map((s) => (
         <li key={s.key} data-state={s.state} aria-current={s.state === "current" || s.state === "paused" || s.state === "rejected" ? "step" : undefined}>
           <span className="tl-icon">{STATE_ICON[s.state]}</span>

@@ -15,7 +15,7 @@
       },
       "requests": {
         ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('gdf/staff').child(auth.uid).exists()",
-        ".indexOn": ["createdAt", "status", "applicantUid"],
+        ".indexOn": ["createdAt", "status", "applicantUid", "assigneeUid"],
         "$id": {
           ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (data.child('applicantUid').val() === auth.uid || root.child('gdf/staff').child(auth.uid).exists() || root.child('gdf/managerIndex').child(auth.uid).child($id).exists())"
         }
@@ -104,6 +104,17 @@
       "retentionLog": {
         ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('gdf/staff').child(auth.uid).exists()",
         ".indexOn": ["at"]
+      },
+      "audit": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('gdf/staff').child(auth.uid).exists()",
+        ".indexOn": ["at"]
+      },
+      "recoveryQueue": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('gdf/staff').child(auth.uid).exists()",
+        ".indexOn": ["queuedAt", "status", "ownerRef"]
+      },
+      "transfers": {
+        ".indexOn": ["fromRef", "fromUid", "toUid"]
       }
     }
   }

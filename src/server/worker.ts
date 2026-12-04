@@ -6,6 +6,8 @@ import type { Deps } from "./deps";
 import { curatorUids, notify, toCurators } from "./notify";
 import { managerClosureCopy, managerReminderCopy } from "@/domain/manager";
 import { managerContextForMember } from "./recipients";
+import { audit } from "./audit";
+import { enqueueRecovery, openResponsibilityCount, purgeContinuityOf, watchOverdue } from "./continuity";
 import { provisionMembership } from "./requests";
 import { list, multi, read, tx, write } from "./rt";
 import type { ContributionDoc, DepartureDoc, MembershipDoc, RequestDoc } from "./types";
@@ -16,6 +18,10 @@ export interface TickReport {
   remindersSent: number;
   closures: number;
   cleanups: number;
+  /** Anti-oubli : rappels d'étapes en retard, escalades automatiques, responsabilités passées en file de reprise. */
+  overdueReminders: number;
+  escalations: number;
+  recoveryQueued: number;
   errors: string[];
 }
 
@@ -43,12 +49,18 @@ async function releaseLease(deps: Deps, owner: string) {
  */
 export async function runWorkerTick(deps: Deps): Promise<TickReport> {
   const owner = randomUUID();
-  const report: TickReport = { provisioned: 0, remindersSent: 0, closures: 0, cleanups: 0, errors: [] };
+  const report: TickReport = { provisioned: 0, remindersSent: 0, closures: 0, cleanups: 0, overdueReminders: 0, escalations: 0, recoveryQueued: 0, errors: [] };
   if (!(await acquireLease(deps, owner))) return { ...report, skipped: true };
   try {
     await step(report, () => retryProvisioning(deps, report));
     await step(report, () => sendReminders(deps, report));
     await step(report, () => executeClosures(deps, report));
+    // Après les clôtures : les demandes d'un référent qui vient de partir sont escaladées dans le même passage.
+    await step(report, async () => {
+      const o = await watchOverdue(deps);
+      report.overdueReminders += o.reminders;
+      report.escalations += o.escalations;
+    });
     await step(report, () => cleanupExpired(deps, report));
   } finally {
     await releaseLease(deps, owner);
@@ -89,11 +101,15 @@ async function sendReminders(deps: Deps, report: TickReport) {
     const when = DEPARTURE_REMINDER_COPY[key] ?? label;
     const curators = await curatorUids(deps);
     const mgr = await managerContextForMember(deps, dep.id);
+    // Continuité : le rappel dit aussi ce qui reste à transférer (lecture seule).
+    const open = await openResponsibilityCount(deps, dep.id);
+    const mine = open > 0 ? ` Il vous reste ${open} responsabilité(s) à transférer : prévisualisez votre départ.` : "";
+    const theirs = open > 0 ? ` ${open} responsabilité(s) ne sont pas encore transférées.` : "";
     // Notifications idempotentes d'abord, puis marquage : un plantage entre les deux ne crée jamais de doublon.
     report.remindersSent += await notify(deps, [
-      { type: "departure_reminder", recipientUid: dep.id, dedupKey: `departure_reminder:${key}:${dep.closureAt}`, title: `Rappel : votre mission se termine ${when}`, body: "Pensez à finaliser vos propositions. Vous pouvez encore annuler votre départ.", link: "/espace/depart", important: true },
-      ...toCurators(curators, { type: "departure_reminder", dedupKey: `departure_reminder:${dep.id}:${key}:${dep.closureAt}`, title: `Clôture imminente : ${dep.accreditationId}`, body: `L'adhésion ${dep.accreditationId} sera clôturée ${when}.`, link: "/conservateur/membres" }, dep.id),
-      ...mgr.uids.map((recipientUid) => ({ ...managerReminderCopy({ uid: dep.id, displayName: mgr.displayName, key, when, closureAt: dep.closureAt }), recipientUid, subjectUid: dep.id })),
+      { type: "departure_reminder", recipientUid: dep.id, dedupKey: `departure_reminder:${key}:${dep.closureAt}`, title: `Rappel : votre mission se termine ${when}`, body: `Pensez à finaliser vos propositions. Vous pouvez encore annuler votre départ.${mine}`, link: "/espace/depart", important: true },
+      ...toCurators(curators, { type: "departure_reminder", dedupKey: `departure_reminder:${dep.id}:${key}:${dep.closureAt}`, title: `Clôture imminente : ${dep.accreditationId}`, body: `L'adhésion ${dep.accreditationId} sera clôturée ${when}.${theirs}`, link: "/conservateur/membres" }, dep.id),
+      ...mgr.uids.map((recipientUid) => { const c = managerReminderCopy({ uid: dep.id, displayName: mgr.displayName, key, when, closureAt: dep.closureAt }); return { ...c, body: c.body + theirs, recipientUid, subjectUid: dep.id }; }),
     ]);
     await tx<DepartureDoc>(deps.db, P.departure(dep.id), (cur) => (cur && cur.status === "scheduled" ? { ...cur, remindersSent: [...new Set([...arr(cur.remindersSent), ...due])] } : (cur as DepartureDoc)));
   }
@@ -124,6 +140,16 @@ async function executeClosures(deps: Deps, report: TickReport) {
       ...mgr.uids.map((recipientUid) => ({ ...managerClosureCopy({ uid: d.id, displayName: mgr.displayName, closureAt: dep.closureAt, days }), recipientUid, subjectUid: d.id })),
     ]);
     report.closures++;
+    // Continuité : les droits sont déjà révoqués ; ce qui n'a pas été transféré passe en file de reprise.
+    // Aucune erreur ici ne peut défaire ni retarder la clôture.
+    try {
+      const { queued, score } = await enqueueRecovery(deps, d.id, dep.accreditationId, dep.closureAt);
+      report.recoveryQueued += queued;
+      await deps.db.ref(`${P.departure(d.id)}/continuity`).set({ total: score.total, reassigned: score.reassigned, unresolved: score.unresolved, percent: score.percent, at: closedAt });
+      await audit(deps, { type: "closure_executed", actorRole: "system", subjectRef: dep.accreditationId, detail: `Clôture exécutée à l'heure prévue, droits révoqués. Continuité : ${score.percent} % (${score.reassigned} transférée(s), ${score.unresolved} en file de reprise).`, dedup: `closure_${dep.accreditationId}_${dep.closureAt}` });
+    } catch (e) {
+      report.errors.push(`continuité : ${String((e as Error).message).slice(0, 160)}`);
+    }
     if (deps.ownership === "exclusive") {
       // Identité propre au portail : désactivation du compte + révocation des sessions.
       await deps.auth.updateUser(d.id, { disabled: true }).catch(() => undefined);
@@ -136,7 +162,7 @@ async function cleanupExpired(deps: Deps, report: TickReport) {
   for (const dep of await byStatus<DepartureDoc>(deps, P.departuresAll, "executed")) {
     if (dep.retentionUntil === undefined || dep.retentionUntil > deps.now()) continue;
     const uid = dep.id;
-    const counts = { requests: 0, notifications: 0, contributionsDeleted: 0, contributionsAnonymized: 0, other: 0 };
+    const counts = { requests: 0, notifications: 0, contributionsDeleted: 0, contributionsAnonymized: 0, other: 0, responsibilitiesReassigned: 0, responsibilitiesExpired: 0 };
     const updates: Record<string, unknown> = {};
 
     const memberDoc = await read<{ displayName?: string }>(deps.db, P.membership(uid));
@@ -186,12 +212,17 @@ async function cleanupExpired(deps: Deps, report: TickReport) {
     updates[P.user(uid)] = null;
     updates[P.membership(uid)] = null;
     await multi(deps.db, updates);
+    // Continuité : transferts et données opérationnelles de la file de reprise liés à cette personne.
+    const cont = await purgeContinuityOf(deps, uid).catch(() => ({ reassigned: 0, expired: 0 }));
     if (deps.ownership === "exclusive") await deps.auth.deleteUser(uid).catch(() => undefined);
 
     // Journal minimal et NON identifiant (aucun uid, aucun nom) + notification aux administrateurs
     const curators = await curatorUids(deps);
     await notify(deps, toCurators(curators, { type: "retention_completed", dedupKey: `retention_completed:${dep.accreditationId}`, title: `Données effacées : ${dep.accreditationId}`, body: `La période de conservation (${RETENTION_OPTIONS[dep.retention].label}) est écoulée : les données personnelles de ${dep.accreditationId} ont été supprimées ; ses propositions approuvées ont été anonymisées.` , link: "/conservateur/membres" }));
+    counts.responsibilitiesReassigned = cont.reassigned;
+    counts.responsibilitiesExpired = cont.expired;
     await write(deps.db, `${P.retentionLog}/${deps.db.ref(P.retentionLog).push().key}`, { at: deps.now(), retention: dep.retention, ownership: deps.ownership, counts });
+    await audit(deps, { type: "erasure_completed", actorRole: "system", subjectRef: dep.accreditationId, detail: `Données personnelles effacées (${RETENTION_OPTIONS[dep.retention].label}) ; propositions approuvées anonymisées.`, dedup: `erasure_${dep.accreditationId}_${dep.closureAt}` });
     await deps.db.ref(P.departure(uid)).remove();
     report.cleanups++;
   }

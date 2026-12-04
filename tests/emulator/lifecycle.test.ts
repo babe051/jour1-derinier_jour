@@ -139,7 +139,7 @@ describe("cycle d'accréditation multi-acteurs", () => {
     const cur = await addCurator(deps);
     const a = await as(deps, "ivy");
     const { id } = await submitRequest(deps, a, REQ_INPUT);
-    await expect(decideRequest(deps, a, id, { action: "approve" })).rejects.toThrow(/conservateurs/);
+    await expect(decideRequest(deps, a, id, { action: "approve" })).rejects.toThrow(/administrateurs/);
     await expect(respondToClarification(deps, await as(deps, "mallory"), id, "Je réponds")).rejects.toThrow();
     await decideRequest(deps, cur, id, { action: "start_review" });
     await decideRequest(deps, cur, id, { action: "request_info", question: "Une précision ?" });

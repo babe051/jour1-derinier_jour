@@ -19,6 +19,9 @@ export interface RequestDoc {
   pause?: { reason: string; kind: "clarification" | "hold"; at: number };
   clarification?: { question: string; askedAt: number; response?: string; respondedAt?: number };
   decisionReason?: string;
+  /** Escalade automatique (anti-oubli) : horodatage et ancien référent ; écrits par le serveur seulement. */
+  escalatedAt?: number;
+  escalatedFrom?: string;
   accreditationId?: string;
   provisioningError?: string;
   version: number;
@@ -72,4 +75,35 @@ export interface DepartureDoc {
   history: { type: string; at: number; by: "self" | "staff" | "system" }[];
   createdAt: number;
   executedAt?: number;
+  /** Instantané de continuité écrit à la clôture (score et responsabilités passées en file de reprise). */
+  continuity?: { total: number; reassigned: number; unresolved: number; percent: number; at: number };
+}
+
+/** Trace d'un transfert de responsabilité (serveur seul). Aucun secret : références métier uniquement. */
+export interface TransferDoc {
+  id: string;
+  kind: "contribution" | "team_member" | "review_assignment";
+  refId: string;
+  fromUid: string;
+  toUid: string;
+  /** Numéros d'accréditation (pseudonymes) quand la personne est Gardien. */
+  fromRef?: string;
+  toRef?: string;
+  by: "member" | "curator";
+  byUid: string;
+  at: number;
+}
+
+export interface RecoveryItemDoc {
+  id: string;
+  kind: "contribution" | "team_member" | "review_assignment";
+  refId: string;
+  /** Pseudonyme du titulaire parti. */
+  ownerRef: string;
+  /** Opérationnels : retirés à l'effacement des données du titulaire. */
+  ownerUid?: string;
+  label?: string;
+  queuedAt: number;
+  status: "open" | "resolved" | "expired";
+  resolvedAt?: number;
 }

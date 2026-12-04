@@ -49,7 +49,7 @@ describe("contributions", () => {
     await expect(updateContribution(deps, await as(deps, "autre"), id, DRAFT)).rejects.toThrow();
     await submitContribution(deps, principal, id);
     await expect(updateContribution(deps, principal, id, DRAFT)).rejects.toThrow(/modifiable/);
-    await expect(reviewContribution(deps, principal, id, "approve")).rejects.toThrow(/conservateurs/);
+    await expect(reviewContribution(deps, principal, id, "approve")).rejects.toThrow(/administrateurs/);
 
     await reviewContribution(deps, cur, id, "start_review");
     await reviewContribution(deps, cur, id, "request_changes", "Précisez l'année de mise en service.");
@@ -181,7 +181,7 @@ describe("départ maîtrisé, rappels, clôture, conservation", () => {
     const cur = await addCurator(deps);
     const { principal } = await makeContributor(deps, "target", cur);
     const t0 = deps.clock.t;
-    await expect(scheduleStaffDeparture(deps, principal, "target", t0 + 3 * DAY_MS, "standard", "Je me clôture")).rejects.toThrow(/conservateurs/);
+    await expect(scheduleStaffDeparture(deps, principal, "target", t0 + 3 * DAY_MS, "standard", "Je me clôture")).rejects.toThrow(/administrateurs/);
     await expect(scheduleStaffDeparture(deps, cur, cur.uid, t0 + 3 * DAY_MS, "standard", "Auto")).rejects.toThrow();
     await scheduleStaffDeparture(deps, cur, "target", t0 + 3 * DAY_MS, "standard", "Inactivité prolongée");
     const dep = (await val<DepartureDoc>(deps, P.departure("target")))!;
@@ -189,7 +189,7 @@ describe("départ maîtrisé, rappels, clôture, conservation", () => {
     expect(dep.initiatedReason).toBe("Inactivité prolongée");
     const n = await allNotifs(deps, { recipient: "target", type: "departure_scheduled" });
     expect(String(n[0]!.body)).toContain("Inactivité prolongée");
-    await expect(cancelDeparture(deps, principal, "other-user")).rejects.toThrow(/conservateurs/);
+    await expect(cancelDeparture(deps, principal, "other-user")).rejects.toThrow(/administrateurs/);
   });
 
   it("identité exclusive : le compte Firebase est désactivé à la clôture ; identité partagée : jamais", async () => {

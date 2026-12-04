@@ -82,3 +82,14 @@ export function managerClosureCopy(a: { uid: string; displayName: string; closur
     important: true,
   };
 }
+
+export function managerHandoverReceivedCopy(a: { requestId: string; displayName: string }): ManagerCopy {
+  return {
+    type: "responsibility_received",
+    dedupKey: `manager_handover:${a.requestId}`,
+    title: `Vous êtes désormais le responsable de ${a.displayName}`,
+    body: `Le rattachement de ${a.displayName} vous a été confié (lecture seule : vous restez informé, vous ne décidez de rien). Aucun droit d'accès ne vous a été transféré.`,
+    link: LINK,
+    important: true,
+  };
+}

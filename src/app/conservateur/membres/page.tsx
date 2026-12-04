@@ -6,6 +6,7 @@ import { DEMO_COLLECTIONS } from "@/domain/collections";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field, LiveBadge } from "@/components/ui/Field";
 import { Chip } from "@/components/ui/Status";
+import { ImpactPanel } from "@/features/continuity/ImpactPanel";
 import { fmtDate, ms, useLiveQuery } from "@/hooks/useLive";
 import { ApiError, api } from "@/lib/api";
 import { P } from "@/domain/paths";
@@ -24,6 +25,9 @@ interface TickReport {
   remindersSent: number;
   closures: number;
   cleanups: number;
+  overdueReminders?: number;
+  escalations?: number;
+  recoveryQueued?: number;
   errors: string[];
   skipped?: boolean;
 }
@@ -114,6 +118,7 @@ export default function MembersPage() {
 
   const [scheduleFor, setScheduleFor] = useState<Mem | null>(null);
   const [cancelFor, setCancelFor] = useState<Mem | null>(null);
+  const [impactFor, setImpactFor] = useState<Mem | null>(null);
   const [busy, setBusy] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
@@ -196,7 +201,7 @@ export default function MembersPage() {
             <p>Aucun contributeur pour le moment. Les adhésions apparaîtront après l&apos;approbation d&apos;une demande.</p>
           </div>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" role="region" aria-label="Contributeurs et état de leur départ" tabIndex={0}>
             <table className="data">
               <caption>Contributeurs et état de leur départ</caption>
               <thead>
@@ -249,6 +254,11 @@ export default function MembersPage() {
                           )}
                         </td>
                         <td>
+                          {m.status === "active" ? (
+                            <button type="button" className="btn btn--sm btn--ghost" style={{ marginBottom: "0.4rem" }} aria-label={`Aperçu d'impact du départ de ${m.displayName}`} onClick={() => setImpactFor(m)}>
+                              Aperçu d&apos;impact
+                            </button>
+                          ) : null}
                           {m.status === "active" ? (
                             scheduled ? (
                               <button type="button" className="btn btn--sm btn--danger" aria-label={`Annuler la clôture de ${m.displayName}`} onClick={() => { setNotice(null); setDialogError(null); setCancelFor(m); }}>
@@ -313,6 +323,9 @@ export default function MembersPage() {
               <li>Rappels envoyés : {demoResult.report.remindersSent}</li>
               <li>Effacements réalisés : {demoResult.report.cleanups}</li>
               <li>Activations traitées : {demoResult.report.provisioned}</li>
+              <li>Rappels d&apos;étapes en retard : {demoResult.report.overdueReminders ?? 0}</li>
+              <li>Escalades automatiques : {demoResult.report.escalations ?? 0}</li>
+              <li>Responsabilités passées en file de reprise : {demoResult.report.recoveryQueued ?? 0}</li>
             </ul>
             {demoResult.report.errors.length ? <p className="notice notice--error">Erreurs : {demoResult.report.errors.join(" ; ")}</p> : null}
           </div>
@@ -335,7 +348,7 @@ export default function MembersPage() {
             <p>Aucun effacement enregistré.</p>
           </div>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" role="region" aria-label="Effacements réalisés" tabIndex={0}>
             <table className="data">
               <caption>Effacements réalisés, du plus récent au plus ancien</caption>
               <thead>
@@ -367,6 +380,17 @@ export default function MembersPage() {
 
       <Dialog open={!!scheduleFor} title="Programmer une clôture" onClose={() => (busy ? undefined : setScheduleFor(null))}>
         {scheduleFor ? <DepartureForm member={scheduleFor} busy={busy} error={dialogError} onCancel={() => setScheduleFor(null)} onSubmit={(v) => void schedule(scheduleFor, v)} /> : null}
+      </Dialog>
+
+      <Dialog open={!!impactFor} title={impactFor ? `Aperçu d'impact : ${impactFor.displayName}` : "Aperçu d'impact"} onClose={() => setImpactFor(null)}>
+        {impactFor ? (
+          <div className="stack">
+            <ImpactPanel targetUid={impactFor.uid} closureAt={null} retention="standard" />
+            <div className="row">
+              <button type="button" className="btn btn--ghost" onClick={() => setImpactFor(null)}>Fermer</button>
+            </div>
+          </div>
+        ) : null}
       </Dialog>
 
       <Dialog open={!!cancelFor} title="Annuler la clôture" onClose={() => (busy ? undefined : setCancelFor(null))}>

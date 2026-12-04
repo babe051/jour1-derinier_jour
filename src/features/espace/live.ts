@@ -19,6 +19,8 @@ export interface DepartureView {
   remindersSent: string[];
   history: { type: string; at: number; by: "self" | "staff" | "system" }[];
   executedAt: number | null;
+  /** Instantané de continuité écrit à la clôture. */
+  continuity: { total: number; reassigned: number; unresolved: number; percent: number; at: number } | null;
 }
 
 export interface ContributionView {

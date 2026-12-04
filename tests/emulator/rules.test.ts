@@ -115,6 +115,6 @@ describe("règles Realtime Database du portail", () => {
     await assertFails(get(ref(cur(), "gdf/system/clock")));
     await assertFails(set(ref(cur(), "gdf/system/clock"), { offsetMs: 1e12 }));
     await assertFails(get(ref(cur(), "autre/x")));
-    await assertFails(get(ref(alice(), "")));
+    await assertFails(get(ref(alice())));
   });
 });
