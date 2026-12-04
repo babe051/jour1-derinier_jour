@@ -66,7 +66,16 @@ La personne peut demander l'**effacement immédiat** (`POST /api/departure/erase
 
 À l'échéance de conservation (`cleanupExpired`) : suppression des demandes (avec historiques, récapitulatifs et entrée d'index du responsable), notifications du Gardien et des administrateurs qui le concernent, brouillons et contributions non approuvées, nœuds `users` et `memberships`. Les **contributions approuvées sont conservées et anonymisées** : l'alias de la copie `gdf/approved` devient « Ancien·ne Gardien·ne ». Le départ est supprimé en dernier et un journal non identifiant est écrit. En `exclusive`, le compte Firebase Auth est supprimé.
 
-Vérifié manuellement sur des comptes jetables du projet réel : programmation, rappels, clôture, effacement après conservation, annulation. Les tests automatisés sous émulateur qui couvrent ces cas n'ont **pas** été exécutés contre le code actuel.
+Vérifié manuellement sur des comptes jetables du projet réel : programmation, rappels, clôture, effacement après conservation, annulation. Les tests automatisés sous émulateur qui couvrent ces cas sont exécutés et passent (`tests/emulator/contributions-departure.test.ts`, `tests/emulator/continuity.test.ts`).
+
+## Continuité du travail : garanties
+
+- **Aucun droit n'est transféré.** Un transfert change une référence métier (titulaire d'une proposition, rattachement d'équipe, référent d'une demande). Mots de passe, jetons et permissions ne sont ni copiés ni déplacés ; les droits du successeur restent ceux qu'il avait.
+- **Autorisation côté serveur.** Le propriétaire est lu en base ; l'appelant doit être ce propriétaire (adhésion active) ou un administrateur. Le transfert exige une confirmation explicite et refuse le transfert vers soi-même, vers un compte inconnu ou vers une personne dont le départ est programmé.
+- **La clôture n'est jamais retardée.** La file de reprise est remplie après la révocation des droits ; une erreur à cette étape n'apparaît que dans le rapport du worker.
+- **L'aperçu du départ n'écrit rien** (ni notification, ni synchronisation) ; vérifié par comparaison de la base avant et après.
+- **Journal d'audit pseudonyme.** Numéro d'accréditation seulement, jamais nom ni e-mail ; ajout seul.
+- **Effacement.** Les transferts sont supprimés ; les éléments de la file de reprise perdent leur titulaire et leur libellé et sont marqués « expiré » ; un journal pseudonyme est conservé.
 
 ## Export des données
 
@@ -90,7 +99,9 @@ Fichier : `database.rules.json`. Déploiement : `npx firebase deploy --only data
 - `gdf/summaries` : liste pour les administrateurs ; un récapitulatif pour son propriétaire (`uid` du document). `gdf/retentionLog` : administrateurs.
 - `gdf/system/*` : fermé à tout client (lecture et écriture).
 
-Les tests de règles (`tests/emulator/rules.test.ts`) existent mais **n'ont pas été exécutés** contre ces règles actuelles : les règles ont été éprouvées en usage réel sur le projet de production, pas par cette suite.
+- `gdf/audit` (journal d'audit, ajout seul par le serveur) et `gdf/recoveryQueue` (file de reprise) : lecture par les administrateurs. `gdf/transfers` : aucune lecture client.
+
+Les tests de règles (`tests/emulator/rules.test.ts`) sont exécutés et passent avec les règles du dépôt chargées dans l'émulateur. **Les règles ajoutées pour la continuité (`audit`, `recoveryQueue`, `transfers`, index `assigneeUid`) ne sont pas déployées sur le projet de production** tant que `firebase deploy --only database` n'a pas été lancé.
 
 ## Gestion des identifiants
 

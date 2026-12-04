@@ -100,7 +100,7 @@ Côté **portail** (voir `.env.example`) :
 | `FIREBASE_PROJECT_ID`, `FIREBASE_DATABASE_URL` + compte de service (`GOOGLE_APPLICATION_CREDENTIALS`, chemin hors dépôt, ou `FIREBASE_SERVICE_ACCOUNT_JSON`) | Serveur uniquement, secrets |
 | `GDF_ACCOUNT_OWNERSHIP` | `shared` si l'identité est celle du musée (défaut), `exclusive` sinon |
 | `WORKER_SECRET` | Secret long aléatoire |
-| `SMTP_URL`, `MAIL_FROM`, `PORTAL_PUBLIC_URL` | Optionnels : e-mail externe. Sans `SMTP_URL`, les e-mails restent dans la boîte intégrée du portail (`/messagerie`) ; le chemin SMTP n'a jamais été exercé |
+| `SMTP_URL`, `MAIL_FROM`, `PORTAL_PUBLIC_URL` | Optionnels : e-mail externe. Sans `SMTP_URL`, les e-mails restent dans la boîte intégrée du portail (`/messagerie`) ; le chemin SMTP a été exercé avec un compte Gmail (réception non vérifiée) |
 
 Côté **musée** : `GARDIENS_ORIGIN` seulement.
 

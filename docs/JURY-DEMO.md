@@ -42,6 +42,21 @@ Aucun identifiant n'est publié dans ce dépôt. Préparer **à l'avance** :
 
 Variante hors chronomètre pour montrer l'effacement : choisir « Effacement immédiat » au départ, ou avancer ensuite de +91 jours et relancer le worker (effacement des données personnelles, contributions approuvées anonymisées, entrée non identifiante dans le journal).
 
+### Scénario complémentaire : la continuité du travail (1 minute 30)
+
+Phrase d'accroche : « Notre système ferme les comptes, mais ne ferme jamais la continuité du travail. »
+
+Préparation : deux Gardiens actifs (A et A2), A avec une proposition en brouillon ; une session administrateur (B).
+
+| Temps | Session | Action | Ce que le jury voit |
+|---|---|---|---|
+| 0:00 | A | `/espace/passeport` | LifePass : les 9 étapes du cycle de vie, l'étape en cours, les prochaines actions |
+| 0:15 | A | `/espace/depart`, « Prévisualiser le départ » | Aperçu en **lecture seule** : « 1 responsabilité se retrouverait sans titulaire », score de continuité 0 %, droits révoqués, garanties |
+| 0:35 | A | « Transférer », choisir A2, cocher la confirmation | Score à 100 % ; la boîte précise qu'aucun droit n'est transféré ; A2 reçoit une notification |
+| 0:55 | A | Programmer le départ, B avance le temps et lance le worker | Les droits de A sont révoqués à l'heure, sans retard |
+| 1:10 | B | `/conservateur/continuite` | Journal d'audit pseudonyme (numéro d'accréditation, pas de nom) ; file de reprise vide si tout a été transféré. Pour la montrer remplie, ne pas transférer avant la clôture |
+| 1:25 | B | Conclusion | « Les comptes se ferment ; le travail continue. » |
+
 ### Pourquoi cet ordre pour le temps simulé
 
 - Le formulaire de départ choisit la date avec l'heure **réelle** du navigateur et le serveur la valide avec l'heure virtuelle : **toujours programmer la clôture avant d'avancer le temps**. La date proposée par défaut est dans 7 jours ; la clôture doit être à au moins 1 jour et au plus 1 an.
@@ -61,6 +76,7 @@ Variante hors chronomètre pour montrer l'effacement : choisir « Effacement imm
 - **Récapitulatif** : identifiant, permissions et prochaines étapes sont remis au Gardien et au responsable, **sans mot de passe** ; le Gardien est ensuite guidé (parcours en 7 étapes, passeport).
 - **E-mail** : chaque message est déposé dans la boîte intégrée (`/messagerie`) avec l'adresse réelle du destinataire, et envoyé par SMTP si `SMTP_URL` est défini (exercé avec Gmail). Sans `SMTP_URL`, aucun e-mail ne quitte le portail.
 - **Départ et vie privée** : date de clôture, conservation immédiate, 30 ou 90 jours (**choix de produit, pas des durées légales**), rappels à 7 jours et 24 heures, annulation possible, droits réellement révoqués, export des données (« Exporter mes données » sur la page de départ), contributions approuvées anonymisées.
+- **Continuité** : l'aperçu n'écrit rien ; le transfert ne déplace que la responsabilité, jamais un droit ; la clôture n'est jamais retardée ; l'escalade et les rappels de retard sont des règles déterministes, sans IA. Statuts et preuves : `docs/INNOVATION-AUDIT.md`.
 - **Accessibilité** : refaire une étape au clavier seul. Ne pas affirmer de conformité : parler des décisions et renvoyer à `docs/ACCESSIBILITY.md` et `docs/ACCESSIBILITY-TESTS.md`.
 - **Extras** (hors des six points du défi, à ne montrer que s'il reste du temps) : lecteur vocal (bouton à activer, Web Speech API), contributions avec relecture, passeport temporel.
 
@@ -68,7 +84,9 @@ Variante hors chronomètre pour montrer l'effacement : choisir « Effacement imm
 
 Vérifié manuellement sur le projet réel : demande, prise en charge, pause, demande d'informations, reprise, approbation ; membre actif ; récapitulatif d'activation, passeport, parcours d'accueil, notifications ; contribution (création, soumission, approbation) ; programmation du départ ; rôle responsable ; boîte intégrée et export ; worker (rappels, clôture, effacement après conservation, annulation) sur comptes jetables.
 
-**Non vérifié** : NVDA, VoiceOver, vrai Orca, suites sous émulateurs (`tests/emulator`), parcours Playwright, réception effective dans Gmail (vérifiée côté serveur seulement). La Cloud Function `gardiensWorker` n'est pas déployée : pour la démonstration, le panneau de temps simulé déclenche le worker, ou `npm run worker:loop` le lance toutes les 5 minutes.
+Vérifié par tests exécutés : suites sous émulateur (55 cas) et parcours Playwright de continuité (aperçu, transfert, audit, axe).
+
+**Non vérifié** : NVDA, VoiceOver, vrai Orca, parcours Playwright historique `lifecycle.spec.ts` (non rejoué), règles de continuité sur le projet de production (non déployées), réception effective dans Gmail (vérifiée côté serveur seulement). La Cloud Function `gardiensWorker` n'est pas déployée : pour la démonstration, le panneau de temps simulé déclenche le worker, ou `npm run worker:loop` le lance toutes les 5 minutes.
 
 ## Dépannage
 

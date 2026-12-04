@@ -18,6 +18,14 @@ Quatre statuts officiels sont affichés au demandeur : **Envoyée, En cours, En 
 
 À son départ, la personne choisit la date de clôture (au moins 1 jour, au plus 1 an à l'avance) et la conservation de ses données : **immédiate, 30 jours ou 90 jours**. Ce sont des **choix de produit**, pas des durées imposées par une loi : nous n'invoquons aucune obligation légale et nous ne prétendons pas à la conformité RGPD. Nous appliquons des principes de minimisation, de transparence et de maîtrise : rappels à 7 jours et 24 heures, annulation possible jusqu'à la clôture, droits réellement révoqués à la clôture, données personnelles supprimées à l'échéance, contributions approuvées anonymisées (« Ancien·ne Gardien·ne ») et journal d'effacement qui n'identifie personne. La personne peut aussi exporter ses données.
 
+## Ce que nous innovons : fermer le compte, pas la continuité
+
+Fermer un compte est facile ; perdre ce qu'il portait l'est aussi. À la clôture, les droits sont révoqués sans délai, mais les responsabilités du partant (propositions en cours, équipe rattachée, demandes à instruire) ne sont jamais abandonnées : la personne les **transfère** (confirmation explicite, aucun droit transmis), à défaut elles passent en **file de reprise** pour les administrateurs, et un **score de continuité** dit où l'on en est. Un **aperçu en lecture seule** montre l'impact avant de s'engager. Côté administrateurs, des **rappels de retard** puis une **escalade automatique** (règles simples et déterministes, pas d'IA) évitent qu'une demande reste sans suite ; un **journal d'audit pseudonyme** garde la trace. Le **LifePass** montre le cycle de vie complet sur une seule frise. Détail et preuves : `docs/INNOVATION-AUDIT.md`.
+
+## Rôle de l'IA
+
+Une IA a servi d'assistant pour développer nos idées : analyser les idées, signaler les points faibles et aider à les améliorer. Elle n'est pas intégrée au portail.
+
 ## Accessibilité
 
 Le musée peut être immersif ; gérer son compte doit rester simple : interface 2D, navigation au clavier, formulaires étiquetés, états écrits en toutes lettres (pas seulement en couleur), changements de statut annoncés aux lecteurs d'écran, mouvement réduit. Un lecteur vocal optionnel (Web Speech API, jamais lancé automatiquement) complète, sans le remplacer, un lecteur d'écran. Nous ne revendiquons pas de conformité : ce qui a été mesuré et ce qui ne l'a pas été figure dans `docs/ACCESSIBILITY.md` et `docs/ACCESSIBILITY-TESTS.md`.

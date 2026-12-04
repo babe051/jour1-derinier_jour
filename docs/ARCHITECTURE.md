@@ -78,6 +78,9 @@ Tout est sous `gdf/` (aucune collision avec le musée). Horodatages en milliseco
 | `gdf/departures/{uid}` | `status` (`scheduled`, `canceled`, `executed`), `initiatedBy`, `closureAt`, `retention`, `retentionUntil`, `remindersSent`, `history` | propriétaire, administrateurs, responsable |
 | `gdf/summaries/{requestId}` | récapitulatif d'activation : identifiant, rôle, permissions, collection, étapes suivantes, `deliveredTo` ; **aucun mot de passe ni jeton** | propriétaire, administrateurs |
 | `gdf/retentionLog/{id}` | `at`, `retention`, `ownership`, `counts` : journal minimal, sans uid ni nom | administrateurs |
+| `gdf/audit/{id}` | journal d'audit en ajout seul : `at`, `type`, `actorRole`, `actorRef`/`subjectRef` (numéros d'accréditation), `detail` | administrateurs |
+| `gdf/recoveryQueue/{id}` | file de reprise : responsabilité non transférée à la clôture (`kind`, `status`, `ownerRef`, `queuedAt`) | administrateurs |
+| `gdf/transfers/{id}` | trace serveur d'un transfert (`fromUid`, `toUid`), supprimée à l'effacement | **aucune lecture client** |
 | `gdf/system/*` | `clockOffsetMs`, `clockAudit`, `worker_lock` | **fermé à tout client** |
 
 Index : `database.rules.json` déclare les `.indexOn` utiles (demandes par `applicantUid`, `status`, `createdAt` ; départs par `status` ; notifications et e-mails par `createdAt`…).
@@ -126,7 +129,7 @@ Le navigateur s'abonne aux nœuds RTDB avec `onValue` (`src/hooks/useLive.ts` : 
 
 Planification (`src/server/departure.ts`) : par le Gardien (`scheduleOwnDeparture`) ou par un administrateur avec motif (`scheduleStaffDeparture`, jamais sur soi-même). Date de clôture entre **1 jour** et **1 an** à l'avance (`validateClosureDate`) ; conservation `immediate`, `standard` (30 jours) ou `extended` (90 jours), choix de produit. Annulation possible jusqu'à la clôture (par le Gardien ou un administrateur). Demande d'effacement immédiat possible.
 
-`runWorkerTick(deps)` (`src/server/worker.ts`) exécute, dans l'ordre : reprise des activations (`approved`, `provisioning` périmé, `provisioning_failed`), envoi des rappels, exécution des clôtures échues, effacement des données dont la conservation est écoulée. Chaque étape est idempotente et rejouable ; une erreur dans une étape est consignée dans `TickReport.errors` sans bloquer les autres.
+`runWorkerTick(deps)` (`src/server/worker.ts`) exécute, dans l'ordre : reprise des activations (`approved`, `provisioning` périmé, `provisioning_failed`), envoi des rappels, exécution des clôtures échues (puis remplissage de la file de reprise), surveillance des retards (rappels et escalade), effacement des données dont la conservation est écoulée. Chaque étape est idempotente et rejouable ; une erreur dans une étape est consignée dans `TickReport.errors` sans bloquer les autres.
 
 - **Bail (lease)** : nœud `gdf/system/worker_lock` (60 s) acquis par transaction (heure réelle) ; si un autre exécutant le détient, le passage est ignoré (`skipped`).
 - **Un seul code, plusieurs déclencheurs** : Cloud Function planifiée `gardiensWorker` (`functions/src/index.ts`, toutes les 5 minutes, région `europe-west1`, codebase `gardiens`, empaquetée par `npm run build:functions` ; **déploiement non confirmé**), `POST /api/worker/tick` (en-tête `x-worker-secret` égal à `WORKER_SECRET`, comparaison en temps constant, refus si le secret est vide), `npm run worker:tick`, et l'action `tick` de `POST /api/admin/time`.
@@ -153,15 +156,26 @@ Planification (`src/server/departure.ts`) : par le Gardien (`scheduleOwnDepartur
 
 `GET /api/me/export` (`src/server/export.ts`) : profil, demandes avec historique visible du candidat (jamais l'historique interne), adhésion, contributions, notifications, e-mails intégrés, départ. Ni jeton ni mot de passe. Bouton « Exporter mes données » (`src/features/shared/ExportDataButton.tsx`) sur `/espace/depart`.
 
+## Continuité du travail
+
+Module `src/domain/continuity.ts` (règles pures : types de responsabilité, score, seuils de retard `OVERDUE`, choix du suppléant, libellés du journal) et `src/server/continuity.ts` (inventaire, aperçu, transfert, file de reprise, surveillance des retards). Journal : `src/server/audit.ts`. Frise du cycle de vie : `src/domain/lifepass.ts`.
+
+- **Responsabilités**, dérivées des données réelles : propositions ouvertes (`draft`, `changes_requested`, `submitted`, `under_review`), rattachement d'équipe (`managerUid`), demandes confiées à un administrateur (`assigneeUid`, statuts d'instruction).
+- **Aperçu** (`simulateDeparture`, `GET /api/continuity/impact`) : lecture seule, même calcul que la clôture réelle.
+- **Transfert** (`POST /api/continuity/transfer`, `GET /api/continuity/successors`) : seule une référence métier change.
+- **Worker** : `runWorkerTick` enchaîne reprise des activations, rappels de clôture, clôtures, surveillance des retards (`watchOverdue` : rappels puis escalade vers l'administrateur disponible le moins chargé), nettoyage. La file de reprise est remplie **après** la révocation des droits, dans un bloc qui ne peut pas retarder la clôture.
+- **Effacement** : `purgeContinuityOf` supprime les transferts et retire les données identifiantes de la file de reprise.
+- **Pages** : `/espace/depart` (aperçu, transfert), `/espace/passeport` (LifePass), `/conservateur/membres` (aperçu d'impact d'un membre), `/conservateur/continuite` (file de reprise, règles, journal d'audit).
+
 ## Routes de l'application
 
 Pages (`src/app/**/page.tsx`) :
 
 - publiques et demandeur : `/`, `/devenir-gardien`, `/connexion`, `/demande`, `/demande/suivi`, `/aide`, `/notifications`, `/messagerie`, `/passeport-temporel` ;
 - espace Gardien (`Guard need="member"`) : `/espace`, `/espace/activation`, `/espace/passeport`, `/espace/parcours`, `/espace/contributions`, `/espace/contributions/nouvelle`, `/espace/contributions/[id]`, `/espace/depart`, `/espace/profil` ;
-- administrateur (`Guard need="staff"`) : `/conservateur`, `/conservateur/demandes/[id]`, `/conservateur/contributions`, `/conservateur/membres` ;
+- administrateur (`Guard need="staff"`) : `/conservateur`, `/conservateur/demandes/[id]`, `/conservateur/contributions`, `/conservateur/membres`, `/conservateur/continuite` ;
 - responsable (`Guard need="manager"`) : `/responsable`.
 
-Routes API (`src/app/api/**/route.ts`) : `POST /api/requests`, `POST /api/requests/[id]/decision`, `POST /api/requests/[id]/respond`, `POST /api/membership/onboarding`, `POST /api/contributions`, `PATCH|DELETE /api/contributions/[id]`, `POST /api/contributions/[id]/submit`, `POST /api/contributions/[id]/review`, `POST|DELETE /api/departure`, `POST /api/departure/erase`, `POST|DELETE /api/curator/members/[uid]/departure`, `GET /api/export/contributions`, `GET /api/me/export`, `POST /api/admin/time`, `POST /api/worker/tick`.
+Routes API (`src/app/api/**/route.ts`) : `POST /api/requests`, `POST /api/requests/[id]/decision`, `POST /api/requests/[id]/respond`, `POST /api/membership/onboarding`, `POST /api/contributions`, `PATCH|DELETE /api/contributions/[id]`, `POST /api/contributions/[id]/submit`, `POST /api/contributions/[id]/review`, `POST|DELETE /api/departure`, `POST /api/departure/erase`, `POST|DELETE /api/curator/members/[uid]/departure`, `GET /api/export/contributions`, `GET /api/me/export`, `GET /api/continuity/impact`, `GET /api/continuity/successors`, `POST /api/continuity/transfer`, `POST /api/admin/time`, `POST /api/worker/tick`.
 
 La protection de route côté client (`Guard`) est un confort de navigation : l'autorisation réelle est appliquée par le serveur et par les règles RTDB.

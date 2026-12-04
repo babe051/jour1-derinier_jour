@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Les Gardiens du Futur — Rapport pour le jury</title>
+<style>
+@font-face { font-family: "Spectral"; font-weight: 300; src: url("../../node_modules/@fontsource/spectral/files/spectral-latin-300-normal.woff2") format("woff2"); }
+@font-face { font-family: "Spectral"; font-weight: 400; src: url("../../node_modules/@fontsource/spectral/files/spectral-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Spectral"; font-weight: 500; src: url("../../node_modules/@fontsource/spectral/files/spectral-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Spectral"; font-style: italic; font-weight: 400; src: url("../../node_modules/@fontsource/spectral/files/spectral-latin-400-italic.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-weight: 200 900; src: url("../../node_modules/@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2") format("woff2"); }
+
+:root { --night: #0d0d22; --night2: #16163a; --ivory: #f3ebd8; --paper: #f4ecd9; --ink: #17161b; --ink2: #4a4739; --brass: #dcbd70; --brass-d: #8a6a2a; --indigo: #a9aeea; --green: #41725f; }
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font-family: "Source Sans 3", system-ui, sans-serif; font-size: 9.4pt; line-height: 1.38; color: var(--ink); background: #fff; }
+.page { position: relative; width: 210mm; height: 297mm; padding: 13mm 14mm 12mm; overflow: hidden; page-break-after: always; background: var(--paper); }
+.page:last-child { page-break-after: auto; }
+h1, h2, h3 { font-family: "Spectral", Georgia, serif; font-weight: 400; margin: 0; line-height: 1.12; letter-spacing: -0.01em; }
+h2 { font-size: 15pt; margin: 0 0 2.2mm; }
+h3 { font-size: 10.5pt; font-weight: 500; margin: 0 0 1mm; }
+p { margin: 0 0 1.8mm; }
+ul { margin: 0 0 2mm; padding-left: 4.2mm; } li { margin-bottom: 0.9mm; }
+.ruler { height: 4mm; margin: 1mm 0 3.2mm; background:
+  repeating-linear-gradient(90deg, var(--brass-d) 0 0.3mm, transparent 0.3mm 34mm) left bottom / 100% 4mm no-repeat,
+  repeating-linear-gradient(90deg, rgba(23,22,27,.5) 0 0.2mm, transparent 0.2mm 3.4mm) left bottom / 100% 2mm no-repeat; opacity: .75; }
+.foot { position: absolute; left: 14mm; right: 14mm; bottom: 6mm; display: flex; justify-content: space-between; font-size: 7.6pt; color: var(--ink2); }
+img { display: block; max-width: 100%; }
+figure { margin: 0; } figcaption { font-size: 7.6pt; color: var(--ink2); margin-top: 1mm; font-style: italic; }
+.shot { border: 0.25mm solid rgba(23,22,27,.35); box-shadow: 0 1mm 2.5mm rgba(0,0,0,.18); }
+.band { background: var(--night); color: var(--ivory); margin: -13mm -14mm 4mm; padding: 9mm 14mm 6mm; }
+.band .kicker { font-size: 9pt; color: var(--brass); font-weight: 600; margin-bottom: 1.5mm; }
+.band h1 { font-size: 27pt; font-weight: 300; letter-spacing: -0.02em; }
+.band p { margin: 2mm 0 0; color: #cbc5b6; font-size: 9.2pt; max-width: 150mm; }
+.cols { display: grid; gap: 5mm; } .c2 { grid-template-columns: 1fr 1fr; } .c3 { grid-template-columns: repeat(3, 1fr); }
+.box { background: rgba(255,255,255,.55); border: 0.25mm solid var(--brass-d); padding: 2.2mm 3mm; margin-bottom: 2.4mm; }
+.box.green { border-color: var(--green); } .box.indigo { border-color: #5a60b0; }
+table { width: 100%; border-collapse: collapse; font-size: 8.2pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.3mm 1.6mm; border-top: 0.2mm solid rgba(23,22,27,.25); }
+th { font-weight: 600; color: var(--ink2); border-top: 0; border-bottom: 0.4mm solid var(--ink); }
+td:first-child { font-weight: 600; white-space: nowrap; }
+.steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2mm; margin: 1mm 0 3mm; counter-reset: s; position: relative; }
+.steps::before { content: ""; position: absolute; left: 1.8mm; right: 6mm; top: 1.9mm; height: 0.5mm; background: var(--brass-d); }
+.steps div { position: relative; padding-top: 5.5mm; font-size: 8pt; line-height: 1.28; }
+.steps div::before { content: ""; position: absolute; left: 0; top: 0; width: 3.8mm; height: 3.8mm; border: 0.5mm solid var(--brass-d); background: var(--paper); border-radius: 50%; }
+.steps div:first-child::before { background: var(--brass-d); } .steps div:last-child::before { border-style: dashed; border-color: #5a60b0; }
+.steps b { display: block; font-family: "Spectral", serif; font-weight: 500; font-size: 9.6pt; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: 7.7pt; background: rgba(23,22,27,.08); padding: 0 0.8mm; }
+pre { margin: 0 0 2mm; background: var(--night); color: var(--ivory); padding: 2mm 2.6mm; font-size: 7.3pt; line-height: 1.35; white-space: pre-wrap; font-family: ui-monospace, Menlo, monospace; }
+.tag { display: inline-block; font-size: 7.3pt; font-weight: 600; padding: 0 1.4mm; border: 0.2mm solid; border-radius: 0.6mm; white-space: nowrap; }
+.ok { color: #1f4d3b; } .part { color: #7a5a25; }
+</style>
+</head>
+<body>
+
+<!-- ═════ PAGE 1 — Concept et solution ═════ -->
+<section class="page">
+  <div class="band">
+    <div class="kicker">Nuit de l'Info 2026 · Défi FläktGroup « Jour 1 → Dernier jour » · Ergonomie et accessibilité</div>
+    <h1>Les Gardiens du Futur</h1>
+    <p>Le portail des contributeurs du <b>musée des réussites de l'Humanité</b> (2006–2046) : de la demande d'accréditation au dernier jour, chaque étape est visible, suivie en direct et accessible à tous.</p>
+  </div>
+
+  <figure><img class="shot" src="../screenshots/01-accueil-hero.png" alt="Accueil du portail : la frise 2006-2046"><figcaption>Accueil : la frise du musée. Avant 2026, des réussites documentées ; après, des futurs imaginés, toujours signalés comme tels.</figcaption></figure>
+
+  <div class="cols c2" style="margin-top:4mm">
+    <div>
+      <h2>Problématique</h2>
+      <p>Le musée doit rester <b>ouvert à toutes et tous, sans compte</b>. Mais enrichir ses collections engage la fiabilité de ce qu'il raconte : il faut des contributeurs accrédités. Comment accueillir, valider, guider puis laisser partir un contributeur, sans rien perdre ni laisser personne dans le flou ?</p>
+      <h2 style="margin-top:3mm">Notre idée</h2>
+      <p>FläktGroup décrit l'arrivée et le départ d'un salarié : RH, informatique, responsable. Nous n'avons pas construit un outil RH. Nous avons <b>adapté le cycle de vie d'un compte au musée</b>, avec trois rôles : le <b>demandeur</b> (puis Gardien), l'<b>administrateur</b> qui décide seul, et le <b>responsable</b> qui est informé sans jamais décider.</p>
+      <p><b>Le temps est l'interface.</b> Une règle graduée de 2006 à 2046 relie l'accueil, le suivi de demande et le passeport : on sait toujours où l'on en est.</p>
+    </div>
+    <div>
+      <h2>Objectifs</h2>
+      <ul>
+        <li>Rendre chaque statut compréhensible en un coup d'œil, sans jamais recharger.</li>
+        <li>Remettre à l'activation un récapitulatif clair (identifiant, droits, prochaines étapes), sans mot de passe.</li>
+        <li>Permettre un départ maîtrisé : date, conservation, rappels, annulation.</li>
+        <li>Garantir un parcours accessible au clavier et aux lecteurs d'écran.</li>
+      </ul>
+      <h2 style="margin-top:3mm">Lien avec le défi principal</h2>
+      <p>Le portail est un module indépendant, branché au musée par des contrats clairs (identité, collections, navigation) et montable sous <code>/guardians</code>. Il reprend la règle du musée : <b>réussite documentée</b> (sources exigées) ou <b>scénario imaginé</b> (toujours signalé).</p>
+    </div>
+  </div>
+
+  <div class="box"><h3>Choix de conception et valeur ajoutée</h3>
+  Une interface 2D simple, pour que la gestion du compte reste facile même quand le musée est immersif. Palette tirée des photographies de l'équipe : indigo de la melhafa (la nuit), papier sable pour les objets officiels (passeport, récapitulatif), laiton de la clé pour « vous êtes ici ». Au-delà des six exigences : <b>continuité du travail</b> (rien n'est perdu quand un compte se ferme), aperçu de départ sans risque, lecteur vocal optionnel.</div>
+
+  <div class="foot"><span>Les Gardiens du Futur · rapport pour le jury</span><span>1 / 4</span></div>
+</section>
+
+<!-- ═════ PAGE 2 — Fonctionnement et fonctionnalités ═════ -->
+<section class="page">
+  <h2>Fonctionnement : du premier au dernier jour</h2>
+  <div class="ruler"></div>
+  <div class="steps">
+    <div><b>Demande</b>Motivation, collection, responsable.</div>
+    <div><b>Examen</b>Prise en charge, pause avec motif, question.</div>
+    <div><b>Activation</b>Récapitulatif, identifiant, droits.</div>
+    <div><b>Parcours</b>7 étapes d'accueil, passeport.</div>
+    <div><b>Contributions</b>Faits sourcés, scénarios signalés.</div>
+    <div><b>Départ</b>Date, conservation, rappels.</div>
+  </div>
+
+  <h2>Les six exigences officielles, une par une</h2>
+  <table>
+    <tr><th>Exigence</th><th>Ce qui est réalisé</th><th>Preuve</th></tr>
+    <tr><td>1. Arrivée en plusieurs étapes</td><td>Demande validée par un <b>autre rôle</b> : prise en charge, pause avec motif, demande d'informations, reprise, approbation ou refus motivé. Le demandeur ne peut jamais se valider lui-même (tout passe par le serveur).</td><td><span class="tag ok">Rejoué</span> après la refonte</td></tr>
+    <tr><td>2. Suivi en temps réel</td><td>Envoyée, En cours, En pause, Validée : mis à jour <b>sans recharger</b>, avec le motif de la pause et la prochaine action. Annoncé aux lecteurs d'écran (<code>aria-live</code>).</td><td><span class="tag ok">Rejoué</span></td></tr>
+    <tr><td>3. Récapitulatif d'activation</td><td>Identifiant <code>GDF-2046-XXXXXX</code>, rôle, permissions, prochaines étapes, <b>sans mot de passe</b>, remis au Gardien et au responsable (boîte intégrée). Puis parcours d'accueil en 7 étapes.</td><td><span class="tag ok">Rejoué</span></td></tr>
+    <tr><td>4. Départ maîtrisé</td><td>Clôture programmée (1 jour à 1 an), conservation immédiate / 30 / 90 jours <i>(choix de produit, pas des durées légales)</i>, rappels à 7 jours et 24 h, annulation, droits révoqués, export des données, contributions anonymisées.</td><td><span class="tag part">Aperçu rejoué</span> ; programmation et worker prouvés avant la refonte</td></tr>
+    <tr><td>5. Parcours accessible</td><td>Clavier seul, formulaires étiquetés, états écrits en toutes lettres, contrastes, mouvement réduit, menu mobile au clavier.</td><td><span class="tag ok">0 violation axe</span> (voir page 4)</td></tr>
+    <tr><td>6. Documentation</td><td>Choix de conception, architecture, sécurité, accessibilité, démonstration jury.</td><td><code>docs/</code></td></tr>
+  </table>
+
+  <div class="cols c2" style="margin-top:3mm;gap:3mm 5mm">
+    <figure><img class="shot" src="../screenshots/04-suivi-en-pause.png" alt="Suivi de demande en pause" style="object-fit:cover;object-position:top;height:46mm;width:100%"><figcaption>Le demandeur voit la pause en direct : motif, responsable actuel, prochaine action. Les étapes sont posées sur une règle.</figcaption></figure>
+    <figure><img class="shot" src="../screenshots/06-conservateur-demande.png" alt="Demande côté administrateur" style="object-fit:cover;object-position:top;height:46mm;width:100%"><figcaption>L'administrateur, seul à décider : question posée, historique complet, actions de reprise ou de refus.</figcaption></figure>
+    <figure><img class="shot" src="../screenshots/07-activation.png" alt="Récapitulatif d'activation" style="object-fit:cover;object-position:top;height:46mm;width:100%"><figcaption>Récapitulatif d'activation : identifiant, droits, prochaines étapes. Aucun secret.</figcaption></figure>
+    <figure><img class="shot" src="../screenshots/12-depart-apercu-continuite.png" alt="Aperçu de départ" style="object-fit:cover;object-position:top;height:46mm;width:100%"><figcaption>Aperçu de départ en lecture seule : responsabilités sans titulaire, droits révoqués, calendrier, garanties.</figcaption></figure>
+  </div>
+
+  <div class="box green"><h3>Ce qui nous différencie</h3>
+  <b>« On ferme les comptes, pas la continuité du travail. »</b> À la clôture, les droits sont révoqués à l'heure exacte ; les responsabilités du partant (propositions, équipe, demandes) sont transférées avec confirmation, sinon placées en <b>file de reprise</b> pour les administrateurs, avec un <b>score de continuité</b>, des rappels de retard, une escalade déterministe (sans IA) et un <b>journal d'audit pseudonyme</b>. Le <b>LifePass</b> montre les 9 étapes du cycle de vie sur une seule frise.</div>
+
+  <div class="foot"><span>Les Gardiens du Futur · rapport pour le jury</span><span>2 / 4</span></div>
+</section>
+
+<!-- ═════ PAGE 3 — Guide de test ═════ -->
+<section class="page">
+  <h2>Tester le portail en 10 minutes</h2>
+  <div class="ruler"></div>
+  <div class="cols c2">
+    <div>
+      <p><b>Dépôt :</b> <a href="https://github.com/babe051/jour1-derinier_jour">github.com/babe051/jour1-derinier_jour</a><br>
+      <b>Version déployée :</b> aucune version publique à ce jour ; le portail se lance en local.<br>
+      <b>Prérequis :</b> Node.js 22, npm, Java, Firebase CLI. Mode émulateurs : aucune clé Firebase, données jetables.</p>
+      <pre>npm install
+npm run emulators            # terminal 1
+# règles sur l'espace de noms de l'app :
+curl -X PUT "http://127.0.0.1:9000/.settings/rules.json?ns=demo-gardiens" \
+ -H "Authorization: Bearer owner" --data-binary @database.rules.json
+# terminal 2 (http://localhost:3100) :
+FIREBASE_DATABASE_EMULATOR_HOST=127.0.0.1:9000 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 \
+FIREBASE_PROJECT_ID=demo-gardiens GDF_DEMO_MODE=true NEXT_PUBLIC_GDF_DEMO_MODE=true npm run dev:emulated
+# terminal 3 : administrateur + demandes d'exemple
+(mêmes variables) DEMO_CURATOR_PASSWORD='Demo-Curator-1234' npm run seed -- --with-sample</pre>
+      <p><b>Comptes.</b> Visiteur : aucun. Demandeur : à créer sur <code>/connexion?mode=creer</code>. Administrateur : <code>curator.demo@gardiens.test</code> / <code>Demo-Curator-1234</code> (émulateurs seulement). Responsable : à créer avec la même adresse e-mail que celle saisie dans la demande. Utiliser <b>deux fenêtres indépendantes</b>.</p>
+      <figure><img class="shot" src="../screenshots/05-conservateur-file.png" alt="File des demandes" style="object-fit:cover;object-position:top;height:62mm;width:100%"><figcaption>Vue administrateur : la file des demandes, mise à jour en direct.</figcaption></figure>
+    </div>
+    <div>
+      <table>
+        <tr><th>#</th><th>Action</th><th>Résultat attendu</th></tr>
+        <tr><td>1</td><td>Ouvrir <code>localhost:3100</code>, survoler la frise (ou flèches du clavier).</td><td>L'année change : « documentée » avant 2026, « imaginée » après. Aucun compte requis.</td></tr>
+        <tr><td>2</td><td><i>Demandeur</i> : créer un compte, remplir et envoyer la demande.</td><td>Suivi : <b>Envoyée</b>.</td></tr>
+        <tr><td>3</td><td><i>Administrateur</i> : ouvrir la demande, « Commencer l'examen ».</td><td>Côté demandeur : <b>En cours</b>, sans recharger.</td></tr>
+        <tr><td>4</td><td>« Demander des informations », envoyer une question.</td><td><b>En pause</b> + question visibles en direct.</td></tr>
+        <tr><td>5</td><td>Le demandeur répond.</td><td>L'administrateur voit la réponse.</td></tr>
+        <tr><td>6</td><td>« Reprendre », « Approuver », « Approuver et activer ».</td><td><b>Validée</b> ; e-mail d'activation dans <code>/messagerie</code>.</td></tr>
+        <tr><td>7</td><td>Demandeur : « Récapitulatif d'activation », « Passeport ».</td><td>Identifiant, droits, prochaines étapes, aucun mot de passe ; LifePass.</td></tr>
+        <tr><td>8</td><td>« Mes contributions », « Nouvelle proposition ».</td><td>Brouillon créé ; source exigée pour un fait.</td></tr>
+        <tr><td>9</td><td>« Fin de mission », « Prévisualiser le départ ».</td><td>Aperçu en lecture seule, rien n'est écrit.</td></tr>
+        <tr><td>10</td><td>Choisir date et conservation, « Vérifier et programmer », « Programmer ma fin de mission ».</td><td>Départ programmé, rappels 7 j / 24 h, annulation possible.</td></tr>
+        <tr><td>11</td><td>Admin : « Membres &amp; départs », « +7 jours », « Lancer le worker maintenant ».</td><td>Rapport du worker. Temps <b>simulé</b> : « Réinitialiser » ensuite.</td></tr>
+        <tr><td>12</td><td>Tout refaire au clavier ; fenêtre à 390 px.</td><td>Focus visible, menu mobile utilisable.</td></tr>
+      </table>
+      <div class="cols c2" style="margin-top:3mm">
+        <figure><img class="shot" src="../screenshots/20-mobile-accueil.png" alt="Accueil mobile" style="object-fit:cover;object-position:top;height:62mm;width:100%"><figcaption>Mobile (390 px).</figcaption></figure>
+        <figure><img class="shot" src="../screenshots/21-mobile-menu.png" alt="Menu mobile" style="object-fit:cover;object-position:top;height:62mm;width:100%"><figcaption>Menu replié, au clavier.</figcaption></figure>
+      </div>
+      <p style="font-size:8pt;color:var(--ink2);margin-top:2mm">Guide détaillé avec dépannage : <code>docs/GUIDE-TEST.md</code>. Démonstration chronométrée : <code>docs/JURY-DEMO.md</code>.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Les Gardiens du Futur · rapport pour le jury</span><span>3 / 4</span></div>
+</section>
+
+<!-- ═════ PAGE 4 — Qualité et conformité ═════ -->
+<section class="page">
+  <h2>Qualité et conformité</h2>
+  <div class="ruler"></div>
+  <div class="cols c2">
+    <div>
+      <div class="box green"><h3>Accessibilité</h3>
+      <ul>
+        <li>Audit axe-core (WCAG 2.0 à 2.2, A et AA) sur <b>46 combinaisons</b> page × taille (23 pages, 1440 px et 390 px) : <b>0 violation</b> après correction d'une région de tableau défilante non focalisable.</li>
+        <li>Focus clavier toujours visible (anneau vert vif réservé à cet usage), lien d'évitement, menu mobile utilisable au clavier (Échap pour fermer).</li>
+        <li>États écrits en toutes lettres + icône : jamais la couleur seule. Changements de statut annoncés (<code>aria-live</code>).</li>
+        <li><code>prefers-reduced-motion</code> respecté : animations coupées.</li>
+        <li><b>Non testé :</b> NVDA, VoiceOver, Orca. Nous ne revendiquons aucune conformité.</li>
+      </ul></div>
+      <div class="box"><h3>Ergonomie</h3>
+      <ul>
+        <li>Interface 2D simple, un seul rôle d'action par écran, boutons d'au moins 48 px de haut.</li>
+        <li>Navigation de section soulignée, filets de règle comme repères, une seule transition de page.</li>
+        <li>Responsive vérifié à 1440 px et 390 px ; tableaux défilants focalisables.</li>
+      </ul></div>
+      <div class="box indigo"><h3>Sécurité et confidentialité</h3>
+      <ul>
+        <li><b>Le client lit, le serveur écrit</b> : règles Realtime Database sans écriture navigateur ; chaque décision est vérifiée côté serveur (acteur et état).</li>
+        <li>Aucun mot de passe ni jeton dans les récapitulatifs ni les e-mails.</li>
+        <li>Minimisation : adresse e-mail, nom d'affichage, contenu de la demande. Export des données, effacement après conservation, journal d'effacement non identifiant. Nous n'invoquons aucune obligation légale.</li>
+      </ul></div>
+    </div>
+    <div>
+      <h3>Résultats des vérifications (4 décembre 2026)</h3>
+      <table>
+        <tr><th>Contrôle</th><th>Résultat</th></tr>
+        <tr><td>Typage <code>tsc</code></td><td>sans erreur</td></tr>
+        <tr><td>Lint <code>eslint</code></td><td>0 erreur, 1 avertissement existant (<code>VoiceReader</code>)</td></tr>
+        <tr><td>Tests unitaires</td><td><b>69 / 69</b> réussis (6 fichiers)</td></tr>
+        <tr><td>Build de production</td><td>réussi</td></tr>
+        <tr><td>axe-core</td><td>0 violation sur 46 combinaisons</td></tr>
+        <tr><td>Parcours complet (2 sessions, temps réel)</td><td>rejoué sous émulateurs : demande, examen, pause, reprise, activation, récapitulatif, passeport, aperçu de départ</td></tr>
+        <tr><td>Intégration sous émulateurs</td><td><span class="tag part">29 / 55</span> réussis ; plusieurs échecs viennent d'index absents sur l'espace de noms de l'émulateur, les autres n'ont pas été analysés</td></tr>
+        <tr><td>E2E Playwright</td><td>non rejoué pour ce rapport</td></tr>
+      </table>
+      <h3 style="margin-top:3mm">Limites assumées</h3>
+      <ul>
+        <li><b>Temps simulé</b> en démonstration (décalage global, à réinitialiser) ; durées de conservation = choix de produit.</li>
+        <li><b>E-mail :</b> boîte intégrée au portail ; envoi SMTP exercé avec Gmail, réception non vérifiée.</li>
+        <li>Exécution automatique à l'heure réelle : Cloud Function non déployée ; alternative locale <code>npm run worker:loop</code>.</li>
+        <li>Aucune version déployée publiquement.</li>
+      </ul>
+      <h3 style="margin-top:3mm">Correspondance finale</h3>
+      <p>Les six exigences sont réalisées. Les points 1 à 3 et l'aperçu de départ ont été rejoués après la refonte visuelle ; la programmation, les rappels et la clôture ont été prouvés sur le projet réel avant celle-ci (<code>docs/CHALLENGE-REQUIREMENTS.md</code>). Une IA a servi d'assistant de conception et de développement ; elle n'est pas intégrée au portail.</p>
+    </div>
+  </div>
+  <div class="cols c2" style="margin-top:3mm">
+    <figure><img class="shot" src="../screenshots/17-aide-accessibilite.png" alt="Page d'aide et accessibilité" style="object-fit:cover;object-position:top;height:38mm;width:100%"><figcaption>Page « Aide et accessibilité » : raccourcis, lecteur vocal optionnel, déclaration honnête des limites.</figcaption></figure>
+    <figure><img class="shot" src="../screenshots/14-continuite-audit.png" alt="Continuité et audit" style="object-fit:cover;object-position:top;height:38mm;width:100%"><figcaption>Vue administrateur « Continuité » : score, file de reprise, journal d'audit pseudonyme.</figcaption></figure>
+  </div>
+  <div class="foot"><span>Les Gardiens du Futur · rapport pour le jury</span><span>4 / 4</span></div>
+</section>
+</body>
+</html>

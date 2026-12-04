@@ -28,6 +28,29 @@ Le portail est un module **indépendant et intégrable** : il fonctionne seul et
 
 Correspondance détaillée avec le statut honnête de chaque point : `docs/CHALLENGE-REQUIREMENTS.md`.
 
+## Ce que nous innovons : la continuité du travail
+
+> Notre système ferme les comptes, mais ne ferme jamais la continuité du travail.
+
+Quand un Gardien part, ses droits sont révoqués à l'heure prévue, sans délai. Ce qu'il portait encore (propositions en cours, équipe rattachée, demandes à instruire) ne disparaît pas avec lui : c'est transféré à un successeur, escaladé à un administrateur ou placé en file de reprise.
+
+| Innovation | En une phrase | Où |
+|---|---|---|
+| Aperçu du départ (Shadow Mode) | Voir l'impact d'un départ sans rien modifier | `/espace/depart`, `/conservateur/membres` |
+| Tableau d'impact | Responsabilités, droits révoqués, données, rappels, garanties | mêmes pages |
+| Zéro orphelin et transfert de responsabilité | Confier une responsabilité à un successeur ; seule une référence métier change, jamais un mot de passe, un jeton ou un droit | `/espace/depart` |
+| Score de continuité | Part des responsabilités réaffectées, en pourcentage | mêmes pages |
+| File de reprise | Ce qui n'a pas été transféré est repris par les administrateurs après la clôture | `/conservateur/continuite` |
+| Anti-oubli et escalade automatique | Rappels de retard, puis réaffectation à l'administrateur disponible le moins chargé ; règles déterministes, sans IA | worker |
+| LifePass | Cycle de vie complet du compte sur une frise de 9 étapes | `/espace/passeport` |
+| Journal d'audit | Ajout seul, pseudonyme (numéro d'accréditation, jamais nom ni e-mail) | `/conservateur/continuite` |
+
+La clôture n'est **jamais retardée** par cette couche. Audit détaillé, statuts et preuves : `docs/INNOVATION-AUDIT.md`.
+
+## Rôle de l'IA dans le projet
+
+Une IA a servi d'assistant pour développer nos idées : analyser les idées, signaler les points faibles et aider à les améliorer. Le portail n'embarque aucune IA ; toutes ses règles sont déterministes.
+
 **Compléments hors des six points du défi** (extras, à ne pas confondre avec les exigences) : lecteur vocal (Web Speech API, à activer par l'utilisateur), contributions soumises à relecture par les administrateurs, passeport temporel (exploration du musée, état local au navigateur), responsable en lecture seule et boîte de réception intégrée (précisions utiles au défi, mais au-delà de sa liste officielle).
 
 ## Pile technique
@@ -107,7 +130,7 @@ Les fichiers `.env`, `.env.local` et `firebase_env.txt` sont ignorés par Git. N
 
 ## Traitement planifié (worker)
 
-`runWorkerTick` (`src/server/worker.ts`) reprend les activations en échec, envoie les rappels, exécute les clôtures échues et efface les données dont la conservation est écoulée. Un seul code, plusieurs déclencheurs :
+`runWorkerTick` (`src/server/worker.ts`) reprend les activations en échec, envoie les rappels, exécute les clôtures échues (puis remplit la file de reprise), surveille les retards (rappels, escalade) et efface les données dont la conservation est écoulée. Un seul code, plusieurs déclencheurs :
 
 - **Cloud Function `gardiensWorker`** (`functions/`, toutes les 5 minutes, région `europe-west1`) : code présent et empaqueté par `npm run build:functions`. **Son déploiement (`npx firebase deploy --only functions:gardiens`) n'est pas confirmé** : ne pas supposer qu'elle tourne.
 - **`POST /api/worker/tick`** avec l'en-tête `x-worker-secret` (Cloud Scheduler ou cron).
@@ -126,7 +149,7 @@ L'horloge de démonstration est **simulée** : un décalage en millisecondes sto
 
 ## E-mail
 
-Les notifications de cycle de vie listées dans `src/domain/mail.ts` (`MAIL_TYPES` : demande envoyée, examen, pause, informations demandées, approbation, refus, récapitulatif d'activation, départ programmé, annulé, rappel, clôture, effacement) qui s'adressent à un demandeur, un Gardien ou un responsable produisent aussi un e-mail dans la **boîte intégrée** (`gdf/mailbox/{uid}`, page `/messagerie`) avec l'adresse réelle du destinataire, sans mot de passe ni jeton. Si `SMTP_URL` est défini, l'e-mail est en plus envoyé par SMTP (`src/server/mailer.ts`) ; un échec d'envoi ne bloque jamais l'opération. **Le chemin SMTP n'a jamais été exercé en conditions réelles et aucun fournisseur n'est configuré** : sans `SMTP_URL`, aucun e-mail n'est envoyé hors du portail. Les administrateurs reçoivent leurs notifications dans l'application seulement.
+Les notifications de cycle de vie listées dans `src/domain/mail.ts` (`MAIL_TYPES` : demande envoyée, examen, pause, informations demandées, approbation, refus, récapitulatif d'activation, départ programmé, annulé, rappel, clôture, effacement) qui s'adressent à un demandeur, un Gardien ou un responsable produisent aussi un e-mail dans la **boîte intégrée** (`gdf/mailbox/{uid}`, page `/messagerie`) avec l'adresse réelle du destinataire, sans mot de passe ni jeton. Si `SMTP_URL` est défini, l'e-mail est en plus envoyé par SMTP (`src/server/mailer.ts`) ; un échec d'envoi ne bloque jamais l'opération. **Le chemin SMTP a été exercé avec un compte Gmail ; aucun fournisseur n'est configuré par défaut** : sans `SMTP_URL`, aucun e-mail n'est envoyé hors du portail. Les administrateurs reçoivent leurs notifications dans l'application seulement.
 
 ## Export des données
 
@@ -152,14 +175,15 @@ Les notifications de cycle de vie listées dans `src/domain/mail.ts` (`MAIL_TYPE
 
 | Quoi | Commande | État |
 |---|---|---|
-| Tests unitaires (domaine, e-mails, responsable, lecteur vocal) : 4 fichiers, 37 cas | `npm test` | **Exécutés, passent** (dernière exécution à la rédaction de ce document). |
+| Tests unitaires (domaine, e-mails, responsable, lecteur vocal, continuité, LifePass) : 6 fichiers, 69 cas | `npm test` | **Exécutés, passent** (dernière exécution à la rédaction de ce document). |
 | Typage | `npm run typecheck` | **Exécuté, sans erreur.** |
 | Lint | `npm run lint` | **Exécuté : 0 erreur, 1 avertissement** (`react-hooks/exhaustive-deps` dans `VoiceReader.tsx`). |
-| Tests d'intégration et de règles sous émulateurs (3 fichiers dans `tests/emulator/`) | `npm run test:emulator` | **Non exécutés contre le code actuel**. À considérer comme non vérifiés. |
-| Parcours Playwright (`tests/e2e/lifecycle.spec.ts`, 3 scénarios) | `npm run test:e2e` | **Non exécuté contre le code actuel.** |
+| Tests d'intégration et de règles sous émulateurs (4 fichiers dans `tests/emulator/` : cycle de vie, contributions et départ, règles, continuité) | `npm run test:emulator` | **Exécutés, 55 cas passent** avec les règles `database.rules.json` chargées. Ils exigent Java et l'émulateur Realtime Database. |
+| Parcours Playwright `tests/e2e/continuity.spec.ts` (aperçu, transfert, audit, axe sur 7 états) | `npm run test:e2e` | **Exécuté, passe.** |
+| Parcours Playwright `tests/e2e/lifecycle.spec.ts` (3 scénarios) | `npm run test:e2e` | **Non rejoué** après les changements de continuité. |
 | Accessibilité : axe, clavier scripté, Lighthouse, zoom 200 % | Réussi | axe : 0 violation (35 combinaisons page/rôle, 8 dialogues, plus 3 dialogues et 2 états d'erreur testés ensuite) ; Lighthouse accessibilité 100 sur 6 pages publiques et sur 10 pages connectées (demandeur, membre, responsable, conservateur) ; clavier seul sur `/demande` vérifié ; détail et limites dans `docs/ACCESSIBILITY-TESTS.md` |
 | Lecteurs d'écran réels (NVDA, VoiceOver, Orca) | Non testé | Seul l'arbre d'accessibilité Playwright a servi d'approximation |
-| SMTP | n/a | **Jamais exercé.** |
+| SMTP | n/a | Exercé avec un compte Gmail (envoi côté serveur) ; réception dans la boîte Gmail non vérifiée, un envoi a échoué une fois sans analyse de cause. |
 
 **Vérifié manuellement sur le projet réel** (Realtime Database et Authentication de production) :
 
@@ -167,6 +191,21 @@ Les notifications de cycle de vie listées dans `src/domain/mail.ts` (`MAIL_TYPE
 - rôle responsable : parcours complet ;
 - boîte de réception `/messagerie` et export des données ;
 - worker sur comptes jetables : rappels, clôture, effacement après conservation, annulation du départ.
+
+## Tester l'application, pas à pas
+
+1. **Préparer** : lancer le portail (voir plus haut) et ouvrir trois sessions de navigateur : demandeur, administrateur, responsable (voir « Comptes de test »).
+2. **Arrivée** (demandeur) : `/demande`, envoyer la demande, puis `/demande/suivi`. L'administrateur prend en charge, met en pause avec un motif, reprend, approuve : le suivi change en direct, sans recharger.
+3. **Activation** : `/espace/activation` (identifiant, permissions, prochaines étapes, aucun mot de passe), `/espace/parcours`, `/messagerie`.
+4. **LifePass** : `/espace/passeport` affiche les 9 étapes du cycle de vie et les prochaines actions.
+5. **Contribuer** : `/espace/contributions/nouvelle` crée une proposition (brouillon). Créer un second Gardien pour la suite.
+6. **Aperçu du départ** : `/espace/depart`, « Prévisualiser le départ ». Rien n'est modifié : le tableau montre responsabilités, droits révoqués, données et rappels.
+7. **Transférer** : « Transférer » sur une responsabilité, choisir le successeur, cocher la confirmation. Le score de continuité passe à 100 % et le successeur est notifié.
+8. **Programmer le départ**, puis côté administrateur `/conservateur/membres` : panneau « Temps de démonstration (simulé) », avancer le temps, « Lancer le worker maintenant ». Rappels, clôture, puis, pour une responsabilité non transférée, entrée dans la file de reprise (`/conservateur/continuite`).
+9. **Remettre l'horloge à zéro** (« Réinitialiser »).
+10. **Au clavier seul** : Tab, Maj+Tab, Entrée, Espace, Échap ; le premier arrêt est le lien « Aller au contenu ».
+
+Tests automatiques : `npm test` (unitaires) ; `npm run test:emulator` et `npm run test:e2e` (émulateurs Firebase, Java requis).
 
 ## Comptes de test (les trois rôles)
 
@@ -191,4 +230,5 @@ Utiliser trois sessions de navigateur indépendantes (profils distincts ou fenê
 - `docs/INTEGRATION.md` : intégration dans le musée.
 - `docs/SECURITY-PRIVACY.md` : autorisation, règles, données personnelles, conservation, limites.
 - `docs/ACCESSIBILITY.md` : décisions d'accessibilité ; `docs/ACCESSIBILITY-TESTS.md` : résultats de tests d'accessibilité.
-- `docs/JURY-DEMO.md` : démonstration de moins de 3 minutes.
+- `docs/INNOVATION-AUDIT.md` : les innovations de continuité, statut et preuves.
+- `docs/JURY-DEMO.md` : démonstration de moins de 3 minutes et scénario de continuité.

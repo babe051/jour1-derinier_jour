@@ -103,19 +103,24 @@ Les résultats réels de tests d'accessibilité se trouvent dans `docs/ACCESSIBI
 | Passeport temporel (exploration du musée, état local au navigateur) | Fait, non testé | `/passeport-temporel`, `src/features/museum-passport/` ; ne remplace pas l'exigence 2 |
 | Rôle responsable en lecture seule et boîte intégrée | Prouvé | Précisions utiles au défi, au-delà de sa liste officielle |
 | Intégration au musée (adaptateurs, base path) | Préparation, non réalisée | `docs/INTEGRATION.md` |
+| Continuité du travail : aperçu du départ, transfert, file de reprise, escalade, LifePass, journal d'audit | Fait ; vérifié sous émulateur et par un parcours Playwright, **règles non déployées en production** | `docs/INNOVATION-AUDIT.md` |
 
 ## Routes
 
 Pages et routes API : liste tenue à jour dans `docs/ARCHITECTURE.md` (section « Routes de l'application »). Pages clés : `/demande`, `/demande/suivi`, `/messagerie`, `/notifications`, `/espace`, `/espace/activation`, `/espace/passeport`, `/espace/parcours`, `/espace/depart`, `/conservateur`, `/conservateur/demandes/[id]`, `/conservateur/membres`, `/conservateur/contributions`, `/responsable`, `/aide`.
 
-## Tests prévus (non exécutés contre le code actuel)
+## Tests automatisés
 
-| Fichier | Contenu prévu | Statut |
+| Fichier | Contenu | Statut |
 |---|---|---|
-| `tests/emulator/lifecycle.test.ts` | 8 cas : cycle de la demande, refus, attente puis pause, anti-doublon, concurrence, activation idempotente, reprise d'échec, séparation des acteurs | Non exécuté |
-| `tests/emulator/contributions-departure.test.ts` | 10 cas : contributions, départ, rappels, clôture, effacement, propriété du compte | Non exécuté |
-| `tests/emulator/rules.test.ts` | 10 cas de règles de sécurité | Non exécuté |
-| `tests/e2e/lifecycle.spec.ts` | 3 scénarios Playwright (cycle complet en temps réel, accès visiteur refusé, pages publiques avec axe) | Non exécuté |
+| `tests/emulator/lifecycle.test.ts` | 8 cas : cycle de la demande, refus, attente puis pause, anti-doublon, concurrence, activation idempotente, reprise d'échec, séparation des acteurs | Exécuté, passe |
+| `tests/emulator/contributions-departure.test.ts` | 10 cas : contributions, départ, rappels, clôture, effacement, propriété du compte | Exécuté, passe |
+| `tests/emulator/rules.test.ts` | 10 cas de règles de sécurité | Exécuté, passe |
+| `tests/emulator/continuity.test.ts` | 27 cas : inventaire, aperçu en lecture seule, transferts, clôture et file de reprise, escalade, effacement, audit | Exécuté, passe |
+| `tests/e2e/continuity.spec.ts` | 1 parcours Playwright : LifePass, aperçu, transfert, audit, axe sur 7 états | Exécuté, passe |
+| `tests/e2e/lifecycle.spec.ts` | 3 scénarios Playwright (cycle complet en temps réel, accès visiteur refusé, pages publiques avec axe) | Non rejoué après les changements de continuité |
+
+Les suites sous émulateur s'exécutent avec les règles `database.rules.json` chargées dans l'émulateur ; elles ne prouvent rien sur les règles déployées en production tant que celles-ci ne le sont pas (voir `docs/INNOVATION-AUDIT.md`).
 
 ## Vérifications en direct (3 décembre 2026) : refus, annulation, dates, accueil, effacement
 
